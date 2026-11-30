@@ -2,15 +2,19 @@ import type { ReactNode } from 'react'
 import { useAccount } from 'wagmi'
 import { toKoreanError } from '../../shared/lib/errors'
 import { EmptyState } from '../../shared/ui/EmptyState'
+import { useServerHealth } from '../../shared/hooks/useServerHealth'
 import { useServerSession } from './useServerSession'
 
 /** 서버 로그인이 필요한 화면 앞에 둔다. 로그인 전이면 "지갑 서명으로 로그인" 버튼을 보여 준다 */
 export function LoginGate({ children }: { children: ReactNode }) {
   const { address } = useAccount()
   const s = useServerSession()
+  const health = useServerHealth()
 
   if (!address) return <EmptyState icon="👛">위의 "지갑 연결"을 먼저 눌러 주세요.</EmptyState>
-  if (s.loading) return <p className="muted small">서버 확인 중…</p>
+  if (s.loading || health.loading) return <p className="muted small">서버 확인 중…</p>
+  if (health.mismatch)
+    return <p className="warn small">{health.mismatch} 이 화면과 같은 네트워크로 서버를 켜 주세요. (예: Anvil 화면이면 server/ 에서 CHAIN=anvil npm run dev)</p>
   if (s.serverDown && !s.login.isPending)
     return <p className="warn small">마루 당근 서버에 연결할 수 없어요. server/ 폴더에서 npm run dev 가 켜져 있는지 확인해 주세요.</p>
   if (s.loggedIn) return <>{children}</>

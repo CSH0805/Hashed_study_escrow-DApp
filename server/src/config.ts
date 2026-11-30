@@ -28,7 +28,7 @@ if (!picked) throw new Error(`CHAIN=${chainName} 은(는) 지원하지 않아요
 
 // 컨트랙트 배포 기록(contracts/deployments/<chainId>.json)에서 Market(프록시) 주소를 읽는다. 웹과 같은 출처를 쓴다
 const deploymentPath = resolve(import.meta.dirname, '../../contracts/deployments', `${picked.chain.id}.json`)
-const deployment = JSON.parse(readFileSync(deploymentPath, 'utf8')) as { Market: Address }
+const deployment = JSON.parse(readFileSync(deploymentPath, 'utf8')) as { Market: Address; startBlock?: number }
 
 export const config = {
   port: Number(process.env.PORT ?? 8787),
@@ -45,6 +45,10 @@ export const config = {
   chain: picked.chain,
   rpcUrl: picked.rpcUrl,
   market: deployment.Market,
+  /** 인덱서가 처음 읽기 시작할 블록 (컨트랙트 배포 블록) */
+  startBlock: BigInt(deployment.startBlock ?? 0),
+  /** 사진 업로드를 보여 줄 때 쓰는 이 서버의 공개 주소 */
+  publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${Number(process.env.PORT ?? 8787)}`,
 }
 
 /** SIWE 메시지의 domain으로 허용할 값 (웹 주소의 호스트:포트) */

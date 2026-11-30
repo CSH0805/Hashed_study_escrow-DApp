@@ -260,7 +260,10 @@ Node.js + TypeScript([Fastify](https://fastify.dev)) + MySQL. **서버는 돈과
 | [routes/chat.ts](../server/src/routes/chat.ts) | 채팅방 열기(판매자 주소는 **체인의 판매글에서** 읽음), 목록, 메시지 조회·전송 |
 | [realtime.ts](../server/src/realtime.ts) | WebSocket `/ws`: 방 구독 → 새 메시지를 바로 전달 |
 | [lib/session.ts](../server/src/lib/session.ts) | 세션 토큰은 쿠키에만, DB에는 SHA-256 해시만 저장 |
-| [db/schema.sql](../server/db/schema.sql) | `auth_nonces`, `sessions`, `chat_rooms`, `messages` |
+| [indexer.ts](../server/src/indexer.ts) | 인덱서: Market 이벤트를 5,000블록씩 읽어, 바뀐 판매글·거래의 **현재 상태를 체인에서 다시 읽어** MySQL에 저장. 체인이 처음부터 다시 시작되면(Anvil 재시작) 사본을 지우고 다시 읽음 |
+| [routes/listings.ts](../server/src/routes/listings.ts) | `GET /listings?q=&status=active&before=` 피드·제목 검색(단어 AND, `%`·`_`는 글자 그대로), `GET /users/:address/stats` 판매·구매 완료 횟수 |
+| [routes/uploads.ts](../server/src/routes/uploads.ts) | 사진 업로드(로그인 필요, 5MB, JPEG·PNG·WebP·GIF를 **파일 앞부분 바이트로** 확인), 파일 이름 = SHA-256 |
+| [db/schema.sql](../server/db/schema.sql) | `auth_nonces`, `sessions`, `chat_rooms`, `messages`, `indexer_state`, `listings`, `deals`, `uploads` |
 
 보안 포인트
 - **nonce는 한 번만**: 검증할 때 DB에서 지우는 데 성공한 요청만 통과(같은 서명 재사용 차단), 10분 지나면 만료
@@ -268,7 +271,9 @@ Node.js + TypeScript([Fastify](https://fastify.dev)) + MySQL. **서버는 돈과
 - **방 권한**: 구매 희망자와 판매자만 읽고 쓸 수 있음(그 외 404). 판매자가 자기 글에 방을 여는 것도 막음
 - **MySQL 전용 계정**: 앱 DB에만 필요한 권한, 비밀번호는 `server/.env`(git 제외)
 
-화면 쪽은 [features/auth/](../web/src/features/auth)(`useServerSession`, `LoginGate`)와 [features/chat/](../web/src/features/chat)(목록·방·말풍선·입력, WebSocket 수신)입니다. 서버 테스트는 `npm run test:e2e`([test/e2e-anvil.ts](../server/test/e2e-anvil.ts)): 로그인·잘못된 도메인·nonce 재사용·방 권한·실시간 수신·로그아웃.
+화면의 홈 피드는 서버가 켜져 있고 **같은 체인·같은 Market을 보는지**(`/health`) 확인한 뒤 서버에서 읽고, 아니면 체인을 직접 읽습니다(`⚡ 서버 인덱서` / `⛓ 체인 직접 조회` 표시). 서버는 빠르게 보여 주는 사본이고, 판매글 상세·결제는 항상 체인에서 다시 읽습니다.
+
+화면 쪽은 [features/auth/](../web/src/features/auth)(`useServerSession`, `LoginGate`)와 [features/chat/](../web/src/features/chat)(목록·방·말풍선·입력, WebSocket 수신)입니다. 서버 테스트는 `npm run test:e2e`([test/e2e-anvil.ts](../server/test/e2e-anvil.ts)): 로그인·잘못된 도메인·nonce 재사용·방 권한·실시간 수신·인덱서 피드·거래 횟수·사진 업로드(통과/위장 파일 거부/비로그인 거부)·로그아웃.
 
 ## 5. 테스트
 

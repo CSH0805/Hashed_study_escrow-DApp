@@ -11,7 +11,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { createSiweMessage } from 'viem/siwe'
 import { WebSocket } from 'ws'
 
-const API = 'http://127.0.0.1:8787'
+const API = process.env.API_URL ?? 'http://127.0.0.1:8787' // 다른 포트면 API_URL=http://127.0.0.1:8788 npm run test:e2e
 // Anvil 공개 테스트 키 (로컬 전용)
 const buyer = privateKeyToAccount('0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a') // #2
 const seller = privateKeyToAccount('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d') // #1
@@ -47,7 +47,7 @@ const roomId = room.body.roomId
 
 // 판매자가 WebSocket으로 구독 → 구매자가 보낸 메시지를 실시간 수신하는지
 const got = new Promise<string>((resolve) => {
-  const ws = new WebSocket(`ws://127.0.0.1:8787/ws`, { headers: { cookie: s.cookie, origin: 'http://localhost:5173' } })
+  const ws = new WebSocket(API.replace(/^http/, "ws") + "/ws", { headers: { cookie: s.cookie, origin: 'http://localhost:5173' } })
   ws.on('open', () => ws.send(JSON.stringify({ type: 'join', roomId })))
   ws.on('message', (d) => { const m = JSON.parse(String(d)); if (m.type === 'joined') console.log('seller ws joined', m.roomId); if (m.type === 'message') { resolve(m.message.body); ws.close() } })
 })
@@ -60,5 +60,24 @@ console.log('stranger reads room', (await api(x.cookie, `/chats/${roomId}`)).sta
 console.log('stranger posts', (await api(x.cookie, `/chats/${roomId}/messages`, { method: 'POST', body: JSON.stringify({ body: 'hi' }) })).status)
 const view = await api(s.cookie, `/chats/${roomId}`); console.log('seller reads room', view.status, view.body.messages.map((m: any) => `${m.sender.slice(0, 6)}: ${m.body}`))
 console.log('seller list', (await api(s.cookie, '/chats')).body.rooms.map((r: any) => ({ id: r.id, listing: r.listing_id, last: r.last_body })))
+// ── 인덱서 API (판매글 1번이 있어야 함)
+const feed = await api('', '/listings')
+console.log('indexed listings', feed.status, feed.body.listings.map((l: any) => `#${l.id} ${l.title} (상태 ${l.status})`), 'block', feed.body.indexedBlock)
+console.log('seller stats', (await api('', `/users/${seller.address}/stats`)).body)
+
+// ── 사진 업로드: 진짜 PNG(1x1)는 통과, 이미지가 아닌 파일·로그인 안 한 요청은 거부
+const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex')
+const upload = async (cookie: string, bytes: Buffer, name: string, type: string) => {
+  const form = new FormData()
+  form.append('file', new Blob([new Uint8Array(bytes)], { type }), name)
+  const r = await fetch(`${API}/uploads`, { method: 'POST', headers: { cookie }, body: form })
+  return { status: r.status, body: await r.json() }
+}
+const up = await upload(s.cookie, png, 'dot.png', 'image/png'); console.log('upload png', up.status, up.body.url)
+console.log('uploaded file served', (await fetch(up.body.url)).status)
+console.log('upload same png again (same url)', (await upload(s.cookie, png, 'again.png', 'image/png')).body.url === up.body.url)
+console.log('upload text disguised as png', (await upload(s.cookie, Buffer.from('hello'), 'fake.png', 'image/png')).status)
+console.log('upload without login', (await upload('', png, 'dot.png', 'image/png')).status)
+
 console.log('logout', (await api(b.cookie, '/auth/logout', { method: 'POST' })).status, 'me after', (await api(b.cookie, '/auth/me')).body)
 process.exit(0)

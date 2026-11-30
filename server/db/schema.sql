@@ -39,3 +39,58 @@ CREATE TABLE IF NOT EXISTS messages (
   INDEX idx_messages_room (room_id, id),
   CONSTRAINT fk_messages_room FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE
 );
+
+-- ───────── 인덱서: 체인 이벤트를 따라 판매글·거래를 복사해 두는 곳 ─────────
+-- 체인이 원본이고 이건 "빨리 찾아보기 위한 사본"이다. 지워도 체인에서 다시 만들 수 있다.
+
+-- 어디까지 읽었는지 (다음에 이어서 읽을 블록)
+CREATE TABLE IF NOT EXISTS indexer_state (
+  chain_id    INT          NOT NULL,
+  market      CHAR(42)     NOT NULL,
+  last_block  BIGINT       NOT NULL,
+  updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (chain_id, market)
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  chain_id    INT          NOT NULL,
+  market      CHAR(42)     NOT NULL,
+  id          BIGINT       NOT NULL,
+  seller      CHAR(42)     NOT NULL,
+  price       DECIMAL(65,0) NOT NULL,      -- wei. 18자리라 BIGINT로는 부족
+  title       VARCHAR(100) NOT NULL,
+  description TEXT         NOT NULL,
+  image_uri   VARCHAR(300) NOT NULL,
+  status      TINYINT      NOT NULL,       -- 0 판매중 1 예약중 2 거래완료 3 판매취소
+  deal_id     BIGINT       NOT NULL,
+  created_at  BIGINT       NOT NULL,       -- 체인의 블록 시각(초)
+  PRIMARY KEY (chain_id, market, id),
+  INDEX idx_listings_status (chain_id, market, status, id),
+  INDEX idx_listings_seller (seller)
+);
+
+CREATE TABLE IF NOT EXISTS deals (
+  chain_id    INT          NOT NULL,
+  market      CHAR(42)     NOT NULL,
+  id          BIGINT       NOT NULL,
+  listing_id  BIGINT       NOT NULL,
+  buyer       CHAR(42)     NOT NULL,
+  seller      CHAR(42)     NOT NULL,
+  amount      DECIMAL(65,0) NOT NULL,
+  deadline    BIGINT       NOT NULL,
+  status      TINYINT      NOT NULL,       -- 0 보관 중 1 지급완료 2 환불완료 3 분쟁 중
+  PRIMARY KEY (chain_id, market, id),
+  INDEX idx_deals_buyer (buyer),
+  INDEX idx_deals_seller (seller)
+);
+
+-- ───────── 사진 업로드 ─────────
+-- 파일 이름 = 내용의 SHA-256. 같은 사진은 한 번만 저장되고, 이름만 보고 내용이 바뀌지 않았는지 확인할 수 있다.
+CREATE TABLE IF NOT EXISTS uploads (
+  sha256      CHAR(64)     PRIMARY KEY,
+  ext         VARCHAR(5)   NOT NULL,
+  mime        VARCHAR(30)  NOT NULL,
+  size        INT          NOT NULL,
+  uploader    CHAR(42)     NOT NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

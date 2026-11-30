@@ -6,10 +6,15 @@ import Fastify from 'fastify'
 import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import websocket from '@fastify/websocket'
+import multipart from '@fastify/multipart'
+import fastifyStatic from '@fastify/static'
 import { config } from './config.ts'
+import { startIndexer } from './indexer.ts'
 import { realtime } from './realtime.ts'
 import { authRoutes } from './routes/auth.ts'
 import { chatRoutes } from './routes/chat.ts'
+import { listingRoutes } from './routes/listings.ts'
+import { MAX_UPLOAD_BYTES, UPLOAD_DIR, uploadRoutes } from './routes/uploads.ts'
 
 const app = Fastify({ logger: { level: 'info' } })
 
@@ -27,11 +32,18 @@ app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body,
 await app.register(cors, { origin: config.webOrigins, credentials: true }) // 웹(5173)에서 쿠키를 실어 부를 수 있게
 await app.register(cookie)
 await app.register(websocket)
+await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })
+// 올린 사진을 그대로 내려준다. 파일 이름이 내용 해시라 한 번 받으면 바뀌지 않으므로 오래 캐시해도 된다
+await app.register(fastifyStatic, { root: UPLOAD_DIR, prefix: '/uploads/', maxAge: '365d', immutable: true })
 
-app.get('/health', async () => ({ ok: true, chain: config.chain.name, market: config.market }))
+// 웹은 이걸로 "같은 체인·같은 Market을 보는 서버인지" 확인한다 (다르면 서버 데이터를 쓰지 않음)
+app.get('/health', async () => ({ ok: true, chain: config.chain.name, chainId: config.chain.id, market: config.market }))
 await app.register(authRoutes)
 await app.register(chatRoutes)
+await app.register(listingRoutes)
+await app.register(uploadRoutes)
 await app.register(realtime)
 
 await app.listen({ port: config.port, host: '127.0.0.1' })
+startIndexer((msg) => app.log.info(msg))
 console.log(`🥕 마루 당근 서버: http://localhost:${config.port} (${config.chain.name}, Market ${config.market})`)

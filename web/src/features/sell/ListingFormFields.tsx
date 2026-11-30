@@ -1,5 +1,6 @@
 import { COIN_SYMBOL } from '../../config/network'
 import { Thumb } from '../../shared/ui/Thumb'
+import { PhotoUpload } from './PhotoUpload'
 import type { ListingForm } from './useListingForm'
 
 /** 글쓰기 화면처럼 라벨 위·큰 입력칸: 사진 링크, 제목, 가격, 설명 */
@@ -11,8 +12,9 @@ export function ListingFormFields({ form, disabled }: { form: ListingForm; disab
         <Thumb uri={fields.imageURI} size="lg" />
         <label>
           <span>
-            사진 링크 <span className="hint">선택 · https://로 시작하는 이미지 주소</span>
+            사진 <span className="hint">선택 · 올리거나 이미지 주소를 붙여넣기</span>
           </span>
+          <PhotoUpload onUploaded={set.imageURI} disabled={disabled} />
           <input
             inputMode="url"
             placeholder="https://…/photo.jpg"

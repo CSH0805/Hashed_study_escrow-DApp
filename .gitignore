@@ -26,3 +26,5 @@ contracts/broadcast/**/*.lock
 
 # ── 서버 (Node) ──
 server/node_modules/
+
+server/uploads/

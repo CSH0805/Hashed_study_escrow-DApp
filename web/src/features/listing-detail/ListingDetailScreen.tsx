@@ -9,6 +9,7 @@ import { KycBadge, OfficialKycBadge } from '../../shared/ui/KycBadge'
 import { useKycStatus } from '../../shared/hooks/useKycStatus'
 import { ChatButton } from '../chat/ChatButton'
 import { ListingActions } from './ListingActions'
+import { SellerStats } from './SellerStats'
 import { useListing } from './useListing'
 
 /** 판매글 상세: 사진 → 판매자 → 제목·설명 → 아래 고정 [가격 | 구매] 바 */
@@ -40,6 +41,7 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit, onOpenChat
               <div className="muted small mono" title={listing.seller}>
                 {shortAddress(listing.seller)}
               </div>
+              <SellerStats address={listing.seller} />
             </div>
           </div>
           <p className="detail-title">
