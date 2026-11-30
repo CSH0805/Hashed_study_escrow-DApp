@@ -5,7 +5,7 @@ import { formatAgo, shortAddress } from '../../shared/lib/format'
 import { ListingBadge } from '../../shared/ui/StatusBadge'
 import { Tag } from '../../shared/ui/Tag'
 import { Thumb } from '../../shared/ui/Thumb'
-import { KycBadge } from '../../shared/ui/KycBadge'
+import { KycBadge, OfficialKycBadge } from '../../shared/ui/KycBadge'
 import { useKycStatus } from '../../shared/hooks/useKycStatus'
 import { ListingActions } from './ListingActions'
 import { useListing } from './useListing'
@@ -34,7 +34,7 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
             </span>
             <div className="profile-body">
               <strong>
-                판매자 <KycBadge status={sellerKyc} />
+                판매자 <KycBadge status={sellerKyc} /> <OfficialKycBadge address={listing.seller} />
               </strong>
               <div className="muted small mono" title={listing.seller}>
                 {shortAddress(listing.seller)}

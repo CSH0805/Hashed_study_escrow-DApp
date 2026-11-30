@@ -277,7 +277,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
         </div>
         <div class="layer" style="grid-template-columns:1fr">
           <div class="layer-body off" style="height:100%">
-            <div class="node"><b>오프체인 서버</b><span>Node.js + TypeScript. 판매글 · 사진 · 채팅 · 프로필 · 인덱서, PostgreSQL</span></div>
+            <div class="node"><b>오프체인 서버</b><span>Node.js + TypeScript. 판매글 · 사진 · 채팅 · 프로필 · 인덱서, MySQL</span></div>
             <div class="node"><b>KYC 서비스</b><span>kyc-testnet.maroo.io. 카카오 본인 확인, 개인정보는 여기에만 보관</span></div>
           </div>
         </div>
@@ -326,14 +326,14 @@ td:first-child { font-weight: 700; white-space: nowrap; }
    └── 판매글·채팅 ──▶ <b>[API 서버]</b> ◀── <b>[인덱서]</b>
                          │
                     ┌────┴─────┐
-                 <b>[PostgreSQL]</b>  <b>[이미지 저장소]</b></pre>
+                 <b>[MySQL]</b>  <b>[이미지 저장소]</b></pre>
 
     <div class="table-wrap">
       <table>
         <thead><tr><th>구성</th><th>하는 일</th><th>추천</th></tr></thead>
         <tbody>
           <tr><td>API 서버</td><td>판매글 등록·조회, 프로필, 채팅방</td><td>Node.js + TypeScript (Fastify 또는 Express)</td></tr>
-          <tr><td>DB</td><td>판매글, 프로필, 채팅 메시지, 거래 캐시</td><td>PostgreSQL</td></tr>
+          <tr><td>DB</td><td>판매글, 프로필, 채팅 메시지, 거래 캐시</td><td>MySQL</td></tr>
           <tr><td>이미지 저장소</td><td>상품 사진</td><td>S3 호환 저장소</td></tr>
           <tr><td>실시간 채팅</td><td>메시지 즉시 전달</td><td>WebSocket (Socket.IO)</td></tr>
           <tr><td>인덱서</td><td>Escrow 이벤트를 받아 DB의 거래 상태 갱신</td><td>API 서버 안의 작은 작업</td></tr>
@@ -530,9 +530,9 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <div class="phase done"><span class="tag">2단계 완료</span><div><h3>마루 테스트넷에 그대로 배포</h3><p>지금 컨트랙트를 마루에 배포(약 32.6 tOKRW), <code>npm run dev:maroo</code>로 같은 화면 연결. Solidity 0.8.30 결과물도 그대로 동작.</p></div></div>
       <div class="phase done"><span class="tag">3단계 완료</span><div><h3>Market: 판매글 + 안전결제</h3><p>판매자가 판매글(가격)을 올리고 구매자가 골라 결제하는 구조로 변경. 체인 기본 코인 결제(<code>payable</code>, approve 없음), 프록시용 <code>initialize</code>, 분쟁·중재자. 테스트 33개, 화면은 홈 피드·판매하기·판매글 상세·내 거래로 재구성. 마루 테스트넷 배포 완료(프록시 0xDb26…9E3b).</p></div></div>
       <div class="phase done"><span class="tag">3-1 완료</span><div><h3>판매글 수정 · 제목 검색</h3><p>판매중일 때만 판매자가 수정(<code>updateListing</code>), 홈에서 제목으로 검색. 새로 배포하지 않고 프록시 <b>업그레이드</b>로 기능 추가 — 기존 판매글은 그대로. 마루 업그레이드는 직접 실행 필요.</p></div></div>
-      <div class="phase"><span class="tag">4단계 준비 완료</span><div><h3>실명 확인 강제</h3><p>체인에서 확인: EAS_POLICY 템플릿 등록됨, 공식 KYC 스키마 <code>0x3e44…527d</code>("bytes32 kakaoIdHash, uint8 version"). PCL 프록시 배포·테스트 스키마·<code>createListing</code>·<code>buy</code> 정책 연결 스크립트, 화면의 본인 확인 배지·안내 준비. 마루 실행은 직접(키 필요). ⚠️ 공식 스키마에 누구나 증명을 쓸 수 있어 보임 → 공식 스키마에 직접 쓰지 않음.</p></div></div>
-      <div class="phase"><span class="tag">5단계</span><div><h3>실제 KYC + 실명 화면</h3><p>구매자·판매자 두 사람이 카카오로 KYC → 공식 스키마로 전환. "본인 확인 완료" 배지, 미확인 사용자 KYC 안내, PCL 오류 한국어 안내.</p></div></div>
-      <div class="phase"><span class="tag">6단계</span><div><h3>당근 기능: 판매글 · 채팅 (Node.js 서버)</h3><p><code>server/</code>에 Node + TypeScript API · 채팅 · 인덱서, PostgreSQL. 지갑 서명 로그인(SIWE). 인덱서가 거래 상태를 판매글에 반영.</p></div></div>
+      <div class="phase done"><span class="tag">4단계 완료</span><div><h3>실명 확인 강제</h3><p>체인에서 확인: EAS_POLICY 템플릿 등록됨, 공식 KYC 스키마 <code>0x3e44…527d</code>("bytes32 kakaoIdHash, uint8 version"). PCL 프록시 배포·테스트 스키마·<code>createListing</code>·<code>buy</code> 정책 연결 스크립트, 화면의 본인 확인 배지·안내 준비. 마루 배포 완료(PCL 프록시 0xE333…500a), 증명 없는 지갑은 체인이 거부하는 것 확인. ⚠️ 공식 스키마에 누구나 증명을 쓸 수 있어 보임 → 공식 스키마에 직접 쓰지 않음.</p></div></div>
+      <div class="phase"><span class="tag">5단계 진행 중</span><div><h3>실제 KYC + 실명 화면</h3><p>구매자·판매자 두 사람이 카카오로 KYC → 공식 스키마로 전환. "본인 확인 완료" 배지, 미확인 사용자 KYC 안내, PCL 오류 한국어 안내. <b>혼자 할 수 있는 부분 완료</b>: 실명 확인 카드(증명 정보·저장 내용·공식 KYC 상태), 판매자 "마루 공식 실명" 배지, 상태 확인 스크립트. <b>남은 것</b>: 두 사람의 카카오 KYC → 정책을 공식 스키마로 전환(<code>set-kyc-schema.sh official</code>).</p></div></div>
+      <div class="phase"><span class="tag">6단계</span><div><h3>당근 기능: 판매글 · 채팅 (Node.js 서버)</h3><p><code>server/</code>에 Node + TypeScript API · 채팅 · 인덱서, MySQL. 지갑 서명 로그인(SIWE). 인덱서가 거래 상태를 판매글에 반영.</p></div></div>
       <div class="phase"><span class="tag">나중에</span><div><h3>(선택) Pouchi 로그인 지갑</h3><p>앱 등록이 되면 이메일 · 카카오 로그인과 수수료 대납. 지갑 연결 두 곳만 교체.</p></div></div>
     </div>
   </section>
