@@ -21,5 +21,6 @@ fs_permissions = [{ access = "write", path = "./deployments" }]
 [rpc_endpoints]
 anvil = "http://127.0.0.1:8545"
 sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
+maroo = "https://rpc-testnet.maroo.io"
 
 # 더 많은 설정: https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options

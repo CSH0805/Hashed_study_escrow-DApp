@@ -59,7 +59,7 @@ export function usePermitSign() {
       setState({ phase: 'error', error: '지갑 연결과 토큰 정보를 확인하는 중이에요. 잠시 후 다시 눌러 주세요.' })
       return
     }
-    // 서명 도메인에 chainId가 들어가므로 MetaMask도 같은 체인(Anvil/Sepolia)에 있어야 서명해 준다.
+    // 서명 도메인에 chainId가 들어가므로 MetaMask도 같은 체인(Anvil/Sepolia/마루)에 있어야 서명해 준다.
     if (chainId !== TARGET_CHAIN.id) {
       try {
         setState({ phase: 'switching' })

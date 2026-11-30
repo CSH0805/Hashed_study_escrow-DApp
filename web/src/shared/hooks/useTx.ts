@@ -3,14 +3,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAccount, useConfig } from 'wagmi'
 import { simulateContract, switchChain, waitForTransactionReceipt, writeContract } from 'wagmi/actions'
 import type { Abi, Address, Hash, TransactionReceipt } from 'viem'
-import { IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
+import { EXPLORER_NAME, IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
 import { mockUsdAbi } from '../../contracts/generated'
 import { toKoreanError } from '../lib/errors'
 
 /**
  * 트랜잭션(쓰기) 한 번의 진행 상태.
  *   idle        아직 아무것도 안 함
- *   switching   MetaMask 네트워크가 대상 체인(Anvil/Sepolia)이 아니라서 전환을 요청하는 중
+ *   switching   MetaMask 네트워크가 대상 체인(Anvil/Sepolia/마루)이 아니라서 전환을 요청하는 중
  *   simulating  [읽기] 노드에게 "실행하면 성공해?"를 미리 물어보는 중 (가스 없음, 서명 없음)
  *   signing     MetaMask 창에서 사용자의 서명을 기다리는 중
  *   pending     전송 완료. 블록에 담기기를 기다리는 중
@@ -85,7 +85,7 @@ export function useTx() {
       setState({ phase: 'pending', hash })
       // 로컬 Anvil은 보통 1초 안에 블록에 담는다. 15초가 지나도 안 되면 거의 항상 nonce 꼬임
       // (Anvil을 재시작했는데 MetaMask가 예전 nonce로 보내서, Anvil이 앞 번호를 기다리며 대기열에 넣어 둔 상태)이다.
-      // Sepolia는 블록이 12초마다 생기고, 가스 가격이 낮게 잡히면 몇 분씩 기다리기도 해서 3분까지 기다린다.
+      // 공개 테스트넷은 블록 간격과 혼잡도에 따라 몇 분씩 기다리기도 해서 3분까지 기다린다.
       const timeout = IS_LOCAL ? 15_000 : 180_000
       const receipt = await waitForTransactionReceipt(config, { hash, chainId: TARGET_CHAIN.id, timeout }).catch(
         (err: unknown) => {
@@ -93,7 +93,7 @@ export function useTx() {
             throw new Error(
               IS_LOCAL
                 ? '15초가 지나도 블록에 담기지 않았어요. Anvil을 재시작해서 MetaMask가 예전 nonce로 보낸 것 같아요. 터미널의 web/ 폴더에서 `npm run fix-nonce`를 실행하고 새로고침해 주세요. (또는 MetaMask 설정에서 "논스"를 검색해 "활동 및 논스 데이터 지우기")'
-                : `3분이 지나도 ${NETWORK_NAME} 블록에 담기지 않았어요. 네트워크가 붐비는 중일 수 있어요. 아래 tx 링크(Etherscan)에서 상태를 확인하고, 담기면 새로고침해 주세요.`,
+                : `3분이 지나도 ${NETWORK_NAME} 블록에 담기지 않았어요. 네트워크가 붐비는 중일 수 있어요. 아래 tx 링크(${EXPLORER_NAME})에서 상태를 확인하고, 담기면 새로고침해 주세요.`,
             )
           }
           throw err

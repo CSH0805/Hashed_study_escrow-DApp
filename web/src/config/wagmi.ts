@@ -4,7 +4,7 @@ import { injected } from 'wagmi/connectors'
 import { IS_LOCAL, RPC_URL, TARGET_CHAIN } from './network'
 
 export const config = createConfig({
-  // 체인은 하나만 쓴다: npm run dev → Anvil, npm run dev:sepolia → Sepolia (src/network.ts 참고)
+  // 체인은 하나만 쓴다: npm run dev → Anvil, dev:sepolia → Sepolia, dev:maroo → 마루 (config/network.ts 참고)
   chains: [TARGET_CHAIN],
 
   // 지갑 연결 방식: 브라우저에 주입된(injected) MetaMask만 쓴다.
@@ -20,7 +20,7 @@ export const config = createConfig({
   },
 
   // 새 블록이 생겼는지 몇 ms마다 확인할지.
-  // Anvil은 로컬이라 1초, Sepolia는 블록이 12초마다 생기고 공개 노드의 요청 제한도 있어서 4초.
+  // Anvil은 로컬이라 1초, 공개 테스트넷은 공개 노드의 요청 제한이 있어서 4초.
   pollingInterval: IS_LOCAL ? 1_000 : 4_000,
 })
 

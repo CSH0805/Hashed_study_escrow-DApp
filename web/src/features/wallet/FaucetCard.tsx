@@ -1,5 +1,5 @@
 import { useAccount } from 'wagmi'
-import { IS_LOCAL, MOCK_USD_ADDRESS } from '../../config/network'
+import { FAUCET_URL, GAS_SYMBOL, IS_LOCAL, MOCK_USD_ADDRESS } from '../../config/network'
 import { mockUsdAbi } from '../../contracts/generated'
 import { useTx } from '../../shared/hooks/useTx'
 import { Tag } from '../../shared/ui/Tag'
@@ -25,7 +25,7 @@ export function FaucetCard() {
             누를 때마다 내 주소로 1,000 mUSD가 새로 발행돼요.{' '}
             {IS_LOCAL
               ? '가스(ETH)는 Anvil 테스트 계정에 넉넉히 있어요.'
-              : '가스로 쓸 Sepolia ETH는 Sepolia faucet에서 따로 받아야 해요.'}
+              : `가스로 쓸 ${GAS_SYMBOL}는 ${FAUCET_URL}에서 따로 받아야 해요.`}
           </p>
         </div>
       </div>

@@ -33,7 +33,7 @@ export function TxStatus({ state, successText }: { state: TxState; successText?:
       {state.hash && (
         <div className="muted mono small" title={state.hash}>
           tx:{' '}
-          {/* Sepolia에서는 Etherscan에서 누구나 이 트랜잭션을 확인할 수 있다 */}
+          {/* 공개 테스트넷에서는 블록 탐색기에서 누구나 이 트랜잭션을 확인할 수 있다 */}
           {EXPLORER_URL ? (
             <a href={`${EXPLORER_URL}/tx/${state.hash}`} target="_blank" rel="noreferrer">
               {state.hash.slice(0, 10)}…{state.hash.slice(-8)} ↗

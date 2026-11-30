@@ -11,7 +11,7 @@ import { formatMusd, shortAddress } from '../../shared/lib/format'
  * 이벤트 로그          → "언제, 몇 번 블록에서, 어떤 트랜잭션으로" 그렇게 됐는지 알 수 있다.
  *
  * 이벤트는 트랜잭션 영수증(receipt)에 기록되고, 컨트랙트 자신은 못 읽지만 노드에게 물어보면(eth_getLogs) 누구나 읽을 수 있다.
- * Etherscan의 거래 내역 화면도 이 방식으로 만들어진다.
+ * Etherscan 같은 블록 탐색기의 거래 내역 화면도 이 방식으로 만들어진다.
  */
 export function useDealEvents(id: bigint) {
   const client = usePublicClient()
@@ -25,7 +25,7 @@ export function useDealEvents(id: bigint) {
 
       // ① 이 거래(id)에 관한 이벤트 3종을 컨트랙트 배포 블록부터 찾는다.
       //    id가 indexed라서 노드가 "id = N인 로그만" 골라 줄 수 있다. (indexed는 검색용 색인)
-      //    ※ Sepolia처럼 블록이 수백만 개인 체인에서 블록 0부터 훑으면 노드가 거부한다. 그래서 배포 블록부터 찾는다.
+      //    ※ Sepolia·마루처럼 블록이 수백만 개인 체인에서 블록 0부터 훑으면 노드가 거부한다. 그래서 배포 블록부터 찾는다.
       //      실제 서비스에서는 The Graph 같은 인덱서(이벤트를 미리 DB에 모아 두는 서버)를 쓴다.
       const filter = { address: ESCROW_ADDRESS, abi: escrowAbi, args: { id }, fromBlock: DEPLOY_BLOCK } as const
       const [created, released, refunded] = await Promise.all([

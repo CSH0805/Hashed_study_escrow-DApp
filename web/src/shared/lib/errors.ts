@@ -5,7 +5,7 @@ import {
   UnauthorizedProviderError,
   UserRejectedRequestError,
 } from 'viem'
-import { IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
+import { FAUCET_URL, GAS_SYMBOL, IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
 
 const WRONG_CHAIN = `MetaMask의 네트워크가 ${NETWORK_NAME}(${TARGET_CHAIN.id})이 아니에요. 상단의 "${NETWORK_NAME}로 전환" 버튼을 눌러 주세요.`
 
@@ -61,7 +61,7 @@ export function toKoreanError(err: unknown, context: 'tx' | 'connect' | 'switch'
     if (msg.includes('insufficient funds')) {
       return IS_LOCAL
         ? '가스비로 낼 ETH가 없어요. MetaMask에서 Anvil 테스트 계정(구매자/판매자)을 선택했는지 확인해 주세요.'
-        : '가스비로 낼 Sepolia ETH가 없어요. Sepolia faucet에서 이 계정으로 테스트 ETH를 받아 주세요.'
+        : `가스비로 낼 ${GAS_SYMBOL}가 없어요. ${FAUCET_URL}에서 이 계정으로 받아 주세요.`
     }
     if (msg.includes('nonce')) {
       if (!IS_LOCAL) return 'nonce가 맞지 않아요. 앞서 보낸 트랜잭션이 아직 대기 중일 수 있어요. 잠시 기다렸다가 다시 시도해 주세요.'
@@ -70,7 +70,7 @@ export function toKoreanError(err: unknown, context: 'tx' | 'connect' | 'switch'
     if (msg.includes('fetch') || msg.includes('http request failed') || msg.includes('econnrefused')) {
       return IS_LOCAL
         ? 'Anvil 노드(127.0.0.1:8545)에 연결할 수 없어요. 터미널에서 anvil이 켜져 있는지 확인해 주세요.'
-        : 'Sepolia 노드(RPC)에 연결할 수 없어요. 공개 노드가 잠시 막혔을 수 있으니 잠시 후 새로고침해 주세요.'
+        : `${NETWORK_NAME} 노드(RPC)에 연결할 수 없어요. 공개 노드가 잠시 막혔을 수 있으니 잠시 후 새로고침해 주세요.`
     }
     if (msg.includes('chain') && msg.includes('match')) {
       return WRONG_CHAIN

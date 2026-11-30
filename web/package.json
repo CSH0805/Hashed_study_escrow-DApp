@@ -8,6 +8,8 @@
     "dev:sepolia": "vite --mode sepolia",
     "build": "tsc -b && vite build",
     "build:sepolia": "tsc -b && vite build --mode sepolia",
+    "dev:maroo": "vite --mode maroo",
+    "build:maroo": "tsc -b && vite build --mode maroo",
     "lint": "oxlint",
     "preview": "vite preview",
     "sync": "node scripts/sync-contracts.mjs",
