@@ -20,9 +20,9 @@
    │  쓰기: 지갑에 서명을 부탁함 ↓
 [지갑]     MetaMask — 개인키 보관·서명           ← 로그인 + 결제 비밀번호
    │  서명된 트랜잭션 전송 ↓
-[블록체인 네트워크] Anvil (127.0.0.1:8545)      ← 서버 + DB (실제 이더리움은 수천 개 노드)
+[블록체인 네트워크] Anvil · Sepolia · 마루       ← 서버 + DB (실제 이더리움은 수천 개 노드)
    │  블록에 담아 실행 ↓
-[스마트 컨트랙트] contracts/ — MockUSD, Escrow  ← 백엔드 로직 (배포 후 수정 불가, 누구나 검증 가능)
+[스마트 컨트랙트] contracts/ — Market         ← 백엔드 로직 (배포 후 수정 불가, 누구나 검증 가능)
 ```
 
 백엔드 서버가 없습니다. 화면은 읽기를 노드에 직접 요청하고, 쓰기는 MetaMask를 거쳐 보냅니다. 개인키는 MetaMask 안에만 있고 화면은 볼 수 없습니다.
@@ -34,7 +34,7 @@
 | 컨트랙트 | Solidity 0.8.30, [Foundry](https://getfoundry.sh/) (forge · anvil · cast), OpenZeppelin Contracts v5.7.0 |
 | 웹 | Vite, React, TypeScript, wagmi v2 (2.19.5), viem, TanStack Query |
 | 지갑 | MetaMask (injected connector만 사용, WalletConnect 등 외부 키 없음) |
-| 체인 | Anvil 로컬 (chainId 31337) |
+| 체인 | Anvil 로컬 (31337), Sepolia (11155111, v1), 마루 테스트넷 (450815) |
 | CI | GitHub Actions — 컨트랙트 fmt·build·test, 웹 build·lint ([.github/workflows](../.github/workflows)) |
 
 ---
@@ -45,33 +45,37 @@
 escrow-DApp/
 ├── contracts/                    Foundry 프로젝트
 │   ├── src/
-│   │   ├── MockUSD.sol           테스트용 스테이블코인 (ERC-20 + permit)
-│   │   └── Escrow.sol            에스크로 본체
-│   ├── test/                     Foundry 테스트 41개
-│   ├── script/Deploy.s.sol       배포 스크립트
-│   ├── deployments/<chainId>.json  배포 주소 (31337=Anvil, 11155111=Sepolia, 웹이 읽음)
+│   │   ├── Market.sol            v2: 판매글 + 안전결제 (지금 웹이 쓰는 컨트랙트)
+│   │   ├── Escrow.sol            v1 기록: 구매자가 판매자·금액을 입력하는 에스크로
+│   │   └── MockUSD.sol           v1 기록: 테스트용 스테이블코인 (ERC-20 + permit)
+│   ├── test/                     Foundry 테스트 74개 (Market 33 + v1 41)
+│   ├── script/
+│   │   ├── DeployMarket.s.sol    v2 배포: 로직 + 프록시, deployments/<chainId>.json 기록
+│   │   └── Deploy.s.sol          v1 배포 (기록용), deployments/v1/ 에 기록
+│   ├── deployments/<chainId>.json  v2 Market 주소 (웹이 읽음). v1/ 은 이전 배포 기록
 │   └── lib/                      OpenZeppelin, forge-std (git submodule)
 └── web/                          Vite + React
     ├── scripts/
-    │   ├── sync-contracts.mjs    ABI·주소 → src/contracts/generated.ts
+    │   ├── sync-contracts.mjs    Market ABI·주소 → src/contracts/generated.ts
     │   └── fix-nonce.mjs         Anvil 재시작 후 nonce 꼬임 해결
     └── src/                      기능(화면)별로 폴더를 나누고, 한 파일에는 한 가지 일만 둠
         ├── main.tsx              진입점 (wagmi·react-query Provider)
         ├── App.tsx               앱 뼈대: 앱 바 + 지금 화면 + 탭 바 (화면 고르기만 함)
-        ├── app/router.ts         #/ · #/create · #/wallet · #/deal/3 화면 전환
+        ├── app/router.ts         #/ · #/sell · #/my · #/wallet · #/listing/5 · #/deal/3 화면 전환
         ├── config/               network.ts(체인·주소 선택), wagmi.ts(지갑·RPC 설정)
-        ├── contracts/generated.ts  (자동 생성) ABI와 체인별 주소
+        ├── contracts/generated.ts  (자동 생성) Market ABI와 체인별 주소
         ├── layout/               AppBar, TabBar, ScreenHeader(← 뒤로), NotDeployed
         ├── features/
-        │   ├── deals/            내 거래 탭: DealsScreen, DealList, DealListItem, useMyDeals
+        │   ├── listings/         홈 피드: FeedScreen, ListingCard, useListings
+        │   ├── sell/             판매하기: SellScreen, ListingFormFields, useListingForm, validateListingForm, useCreateListing
+        │   ├── listing-detail/   판매글 상세: ListingDetailScreen, ListingActions, useListing, useBuy, useCancelListing
+        │   ├── my-deals/         내 거래: MyScreen, DealList, DealListItem, MyListings, useMyDeals, useMyListings
         │   ├── deal-detail/      거래 상세: DealDetailScreen, DealSummary, DealActions, DealTimeline, useDeal, useDealEvents
-        │   ├── create-deal/      안전결제 탭: CreateDealScreen, DealFormFields, PaymentModeTabs, ApproveFlow, PermitFlow,
-        │   │                     useDealForm(입력), validateDealForm(검사), useAllowance, useCreateDeal(approve/permit/예치)
-        │   └── wallet/           내 지갑 탭: WalletScreen, WalletSummary, FaucetCard, ConnectButton, NetworkGuard, TestnetNotice, useMusdBalance
+        │   └── wallet/           내 지갑: WalletScreen, WalletSummary, CoinGuide, ConnectButton, NetworkGuard, TestnetNotice, useCoinBalance
         ├── shared/
-        │   ├── hooks/            useTx(쓰기 공통), usePermitSign(서명), useChainNow(체인 시각), useRefreshOnNewBlock
-        │   ├── lib/              errors(한국어 오류), format, gas, amount, time, dealStatus
-        │   └── ui/               TxStatus, Step, Tag, StatusBadge, EmptyState
+        │   ├── hooks/            useTx(쓰기 공통), useChainNow(체인 시각), useMarketConfig, useRefreshOnNewBlock
+        │   ├── lib/              errors(한국어 오류), format, gas, amount, image, time, dealStatus
+        │   └── ui/               TxStatus, Tag, StatusBadge, Thumb, EmptyState
         └── styles/               tokens · base · layout · form · feedback · deals · detail (index.css가 모아 불러옴)
 ```
 
@@ -79,123 +83,95 @@ escrow-DApp/
 
 ## 3. 스마트 컨트랙트
 
-### MockUSD ([contracts/src/MockUSD.sol](../contracts/src/MockUSD.sol))
+### Market ([contracts/src/Market.sol](../contracts/src/Market.sol)) — v2
 
-| 항목 | 값 |
+당근처럼 **판매자가 올리고 → 구매자가 고르고 → 돈은 컨트랙트가 맡는** 구조입니다. v1(Escrow)은 구매자가 판매자 주소·물건·금액을 직접 적어 "이거 살게요"라고 일방적으로 통보하는 형태였는데, 판매자가 가격에 동의한 적이 없다는 문제가 있어 바꿨습니다.
+
+| | v1 Escrow | v2 Market |
+|---|---|---|
+| 거래 시작 | 구매자가 판매자·금액·마감을 입력 | **판매자가 판매글(가격)을 올리고**, 구매자는 골라서 결제 |
+| 가격 | 구매자가 정함 | 판매자가 정함. 구매자는 정확히 그 금액만 보낼 수 있음 |
+| 결제 화폐 | ERC-20 MockUSD (approve 또는 permit 필요) | **체인 기본 코인**(마루 OKRW, Anvil ETH). `msg.value`라 approve 없이 서명 1번 |
+| 구조 | 생성자 | **`initialize` + 프록시** (마루 PCL 프록시 대비) |
+| 분쟁 | 없음 | **중재자(arbiter)**: 분쟁이 열린 거래만 한쪽으로 보냄 |
+
+#### 데이터
+
+| 구조체 | 필드 |
 |---|---|
-| 기반 | OpenZeppelin `ERC20` + `ERC20Permit` (EIP-2612) |
-| 이름 / 심볼 / 소수점 | `Mock USD` / `mUSD` / **6** (USDC와 동일) |
-| `faucet()` | 호출한 사람(`msg.sender`)에게 1,000 mUSD 발행. 받는 주소를 인자로 받지 않아 남의 주소로 장난칠 수 없음 |
+| `Listing` | `id`, `seller`, `price`(wei), `title`, `description`, `imageURI`, `status`(Active/Reserved/Sold/Cancelled), `dealId`, `createdAt` |
+| `Deal` | `id`, `listingId`, `buyer`, `seller`, `amount`, `deadline`(= 결제 시각 + `confirmPeriod`), `status`(Funded/Released/Refunded/Disputed) |
 
-EVM에는 소수가 없어서 금액은 항상 정수로 저장합니다. `1 mUSD = 1_000_000`이고, `decimals = 6`은 "화면에서 뒤 6자리에 점을 찍어 보여 달라"는 약속입니다.
-
-### Escrow ([contracts/src/Escrow.sol](../contracts/src/Escrow.sol))
-
-#### 거래 데이터
-
-```solidity
-struct Deal { uint256 id; address buyer; address seller; uint256 amount; uint256 deadline; string description; Status status; }
-enum Status { Funded, Released, Refunded }   // 진행중 / 지급완료 / 환불완료
-```
-
-- 거래 번호는 **1부터** 시작합니다. 0번을 비워 두어 `buyer == address(0)`이면 "없는 거래"로 판별합니다.
-- 블록체인은 `WHERE buyer = 나` 같은 검색을 못 하므로, 거래를 만들 때 **주소별 거래 번호 목록**(`_dealIdsByBuyer`, `_dealIdsBySeller`)을 함께 저장합니다.
+제목·설명·사진 링크는 지금은 체인에 저장합니다(제목 100, 설명 1,000, 링크 300바이트 제한). Node 서버 단계에서 서버로 옮기고 체인에는 지문(해시)만 남길 계획입니다.
 
 #### 함수
 
-| 함수 | 종류 | 누가 | 하는 일 |
-|---|---|---|---|
-| `createDeal(seller, amount, deadline, description)` | 쓰기 | 구매자 | 미리 `approve`받은 mUSD를 `transferFrom`으로 예치하고 거래 생성 |
-| `createDealWithPermit(…, permitDeadline, v, r, s)` | 쓰기 | 구매자 | permit 서명으로 승인과 예치를 트랜잭션 한 번에 처리 |
-| `release(id)` | 쓰기 | 구매자 | 구매확정 → 판매자에게 지급 |
-| `refund(id)` | 쓰기 | 판매자 | 거래 취소 → 구매자에게 환불 |
-| `claimAfterDeadline(id)` | 쓰기 | 판매자 | `block.timestamp > deadline`이면 판매자가 직접 받아 감 |
-| `getDeal(id)` | 읽기 (view) | 누구나 | 거래 하나 조회 |
-| `getDealIdsByBuyer(addr)` / `getDealIdsBySeller(addr)` | 읽기 (view) | 누구나 | 주소별 거래 번호 목록 |
+| 함수 | 누가 | 하는 일 |
+|---|---|---|
+| `createListing(title, description, imageURI, price)` | 누구나(판매자) | 판매글 등록 |
+| `cancelListing(id)` | 판매자 | 판매중인 글 내리기 |
+| `buy(listingId)` payable | 판매자 외 누구나 | `msg.value == price`일 때만. 거래 생성, 돈 보관, 글은 예약중 |
+| `release(dealId)` | 구매자 | 구매확정 → 판매자에게 지급, 글은 거래완료 |
+| `refund(dealId)` | 판매자 | 거래 취소 → 구매자에게 환불, 글은 판매취소 |
+| `claimAfterDeadline(dealId)` | 판매자 | `block.timestamp > deadline`이면 판매자가 받아 감 |
+| `openDispute(dealId)` | 구매자·판매자 | 분쟁 신청. 이후 일반 처리 불가 |
+| `resolveDispute(dealId, toSeller)` | 중재자 | 분쟁 거래를 판매자 또는 구매자에게 |
+| `setConfirmPeriod`, `setArbiter` | 관리자(owner) | 설정 변경. **돈은 못 옮김** |
+| `getListing`, `getDeal`, `getListingIdsBySeller`, `getDealIdsByBuyer/Seller` | 누구나 | 읽기 (view) |
 
 #### 상태 전이
 
 ```
-            createDeal / createDealWithPermit
-                         │
-                         ▼
-                     [Funded]
-          ┌──────────────┼──────────────────┐
-  release (구매자)   refund (판매자)   claimAfterDeadline (판매자, 마감 후)
-          ▼              ▼                  ▼
-     [Released]     [Refunded]         [Released]
-```
+판매글: Active ──buy──▶ Reserved ──release/claim/중재(판매자)──▶ Sold
+          │                    └──refund/중재(구매자)────────────▶ Cancelled
+          └──cancelListing──────────────────────────────────────▶ Cancelled
 
-`Funded`가 아닌 거래에 쓰기 함수를 부르면 `DealNotFunded`로 거부됩니다.
+거래:   Funded ──release / claimAfterDeadline──▶ Released
+          ├────refund─────────────────────────▶ Refunded
+          └────openDispute──▶ Disputed ──resolveDispute──▶ Released 또는 Refunded
+```
 
 #### 규칙과 custom error
 
-| 규칙 | 오류 |
-|---|---|
-| 금액 0 불가 | `ZeroAmount` |
-| 판매자 주소 0 불가 | `InvalidSeller` |
-| 판매자 = 구매자 불가 | `SellerIsBuyer` |
-| 마감이 지금이거나 과거면 불가 | `DeadlineInPast` |
-| 없는 거래 | `DealNotFound` |
-| 구매확정은 구매자만 | `NotBuyer` |
-| 환불·마감 후 지급은 판매자만 | `NotSeller` |
-| 끝난 거래 재처리 불가 | `DealNotFunded` |
-| 마감 전 자동 지급 불가 (마감 "그 순간"도 불가) | `DeadlineNotPassed` |
-| permit 서명이 틀림·만료·재사용 | `PermitFailed` |
-
-`require("문자열")` 대신 custom error를 쓰면 가스가 싸고, 화면이 오류 **이름**으로 정확한 한국어 안내를 띄울 수 있습니다.
+`ZeroPrice`, `EmptyTitle`, `TooLong(field)`, `ListingNotFound`, `ListingNotActive`, `SellerCannotBuy`, `WrongPayment(expected, sent)`, `NotSeller`, `NotBuyer`, `NotParty`, `NotOwner`, `NotArbiter`, `DealNotFound`, `DealNotFunded`, `DealNotDisputed`, `DeadlineNotPassed`, `TransferFailed(to, amount)`. 화면은 이 이름을 한국어로 바꿔 보여 줍니다.
 
 #### 이벤트
 
-`DealCreated`, `DealReleased(afterDeadline 포함)`, `DealRefunded`. 거래 번호 `id`가 `indexed`라서 "이 거래의 로그만" 걸러 조회할 수 있습니다. 화면의 거래 내역 타임라인이 이 로그를 읽습니다.
+`ListingCreated`, `ListingCancelled`, `DealCreated`, `DealReleased(afterDeadline)`, `DealRefunded`, `DisputeOpened`, `DisputeResolved`, `ConfirmPeriodChanged`, `ArbiterChanged`. 거래 번호(`id`)가 indexed라 거래 내역 화면이 "이 거래의 로그만" 골라 읽습니다.
 
 #### 보안
 
-| 장치 | 이유 |
-|---|---|
-| **checks → effects → interactions** | 조건 검사 → 장부(status) 수정 → 송금 순서. 송금 중 재호출돼도 이미 상태가 바뀌어 있어 이중 지급 불가 |
-| **ReentrancyGuard** (`nonReentrant`) | 재진입 자체를 잠금. 2016년 The DAO 해킹과 같은 유형의 공격 방지 |
-| **SafeERC20** | `transfer`가 실패해도 `false`만 돌려주는 토큰까지 확실히 revert 처리 |
-| **금액만큼만 approve** | 화면은 무한 승인 대신 이번 거래 금액만 승인 |
-| **환불은 판매자만** | 구매자가 물건만 받고 일방적으로 환불하는 악용 방지 |
+- **CEI 순서 + `nonReentrant`**: 상태를 먼저 바꾸고 마지막에 송금합니다. 받는 쪽이 다시 호출해도 "이미 끝난 거래"로 막힙니다.
+- **송금은 `call{value}`**, 실패하면 `TransferFailed`로 전체를 되돌립니다(돈은 그대로 보관).
+- **돈이 갇히지 않게**: 마루에서는 받는 주소가 PCL 규칙(차단 목록, 실명 미확인 한도)에 걸려 송금이 계속 실패할 수 있습니다. 그때 구매자·판매자가 분쟁을 열면 중재자가 반대쪽으로 보낼 수 있습니다.
+- **관리자와 중재자 분리**: 관리자는 설정만, 중재자는 분쟁 거래만. 누구도 진행 중인 거래의 돈을 마음대로 꺼낼 수 없습니다.
+- **프록시**: 로직 컨트랙트는 생성자에서 `_disableInitializers()`로 잠그고, 프록시를 만들 때 `initialize`를 한 번만 실행합니다. 저장 변수 뒤에 `__gap`을 둬 업그레이드 시 저장 위치가 밀리지 않게 합니다. OpenZeppelin v5의 `ReentrancyGuard`는 이름 붙은 저장 슬롯을 쓰고 "ENTERED(2)인지"만 검사해서 프록시 뒤에서도 그대로 동작합니다.
 
-`block.timestamp`는 검증자가 정하지만 실제 이더리움(12초 슬롯)에서는 몇 초 이상 조작할 수 없으므로, 며칠 단위 마감 판정에는 안전합니다.
+#### 배포 구조 ([DeployMarket.s.sol](../contracts/script/DeployMarket.s.sol))
 
-### 거래를 만드는 두 가지 방식
+`Market`(로직) → `TransparentUpgradeableProxy`(데이터 보관, 코드는 로직에 위임). 화면은 항상 **프록시 주소**를 씁니다. 4단계에서 마루의 `deployPclProxy`로 바꾸면 PCL 컨트랙트 정책(예: 실명 확인 필수)을 붙일 수 있습니다. 환경 변수 `ARBITER`(기본 배포자), `CONFIRM_PERIOD`(기본 Anvil 1일, 공개 테스트넷 10분)로 설정합니다.
 
-| | 방식 A: approve | 방식 B: permit (EIP-2612) |
-|---|---|---|
-| 1단계 | `approve` **트랜잭션** (가스, 블록에 기록, 계정 nonce +1) | EIP-712 **서명만** (가스 0, 네트워크에 안 보냄, 블록·nonce 변화 없음) |
-| 2단계 | `createDeal` 트랜잭션 | `createDealWithPermit` 트랜잭션 — 서명(v, r, s)을 실어 보냄 → 토큰이 `ecrecover`로 서명자를 복원해 승인 처리 |
-| 트랜잭션 수 | 2번 | 1번 |
-| 가스 (첫 거래 기준) | approve 54,541 + createDeal 287,806 + 기본 21,000 × 2 ≈ **384,000** | createDealWithPermit 307,929 + 기본 21,000 ≈ **329,000** |
+### v1 기록: Escrow + MockUSD
 
-permit 서명이 안전한 이유:
-- 서명에 **도메인**(토큰 이름 `Mock USD`, 버전 `1`, 체인 ID, 토큰 주소)이 묶여 있어서 다른 체인·다른 토큰에서 재사용할 수 없습니다.
-- 토큰 안의 **permit nonce**가 서명 한 번에 1씩 올라가서 같은 서명을 두 번 쓸 수 없습니다.
-- **유효기한**(`permitDeadline`)이 지나면 쓸 수 없습니다. 화면은 체인 시각 + 20분으로 설정합니다.
-- `owner`를 `msg.sender`로 고정해서, 남의 서명을 주워 그 사람 돈으로 거래를 만들 수 없습니다.
-- 서명은 멤풀에서 누구나 볼 수 있어서 공격자가 먼저 `permit()`을 제출(front-running)할 수 있습니다. 이 경우에도 `try/catch`로 넘어가고, 승인액이 충분하면 거래가 그대로 진행됩니다.
+[Escrow.sol](../contracts/src/Escrow.sol)과 [MockUSD.sol](../contracts/src/MockUSD.sol)은 처음 만든 버전입니다. 구매자가 판매자 주소·금액·마감을 입력하고, ERC-20을 맡기기 위해 **approve(트랜잭션 2번)** 또는 **permit 서명(EIP-2612, 트랜잭션 1번)**을 썼습니다. Sepolia와 마루에 배포한 기록은 [`deployments/v1/`](../contracts/deployments/v1)에 있고, 테스트 41개는 그대로 통과합니다. 지금 웹 화면은 v2만 씁니다.
 
 ### 읽기 vs 쓰기
 
-| | 읽기 (`view`/`pure`, `cast call`, `useReadContract`) | 쓰기 (트랜잭션, `cast send`, `writeContract`) |
+| | 읽기 (view) | 쓰기 (트랜잭션) |
 |---|---|---|
-| 서명 | 필요 없음 | 개인키 서명 필요 (MetaMask 확인 창) |
-| 가스 | 없음 | 있음 (수수료 = gasUsed × effectiveGasPrice) |
-| 블록 / nonce | 변화 없음 | 블록에 담김, 보낸 계정의 nonce +1 |
-| 예 | 잔고, 거래 목록, 승인액, permit nonce 조회 | faucet, approve, createDeal, release, refund, claimAfterDeadline |
-
----
+| 예 | `getListing`, `getDeal`, 잔고 | `createListing`, `buy`, `release` |
+| 가스 | 없음 | 있음 (마루는 tOKRW) |
+| 서명 | 없음 | MetaMask 확인 창 |
+| 블록·nonce | 그대로 | 늘어남 |
 
 ## 4. 웹 화면
 
 ### 컨트랙트 연결
 
-[`web/scripts/sync-contracts.mjs`](../web/scripts/sync-contracts.mjs)(`npm run sync`)가 Foundry 컴파일 결과의 ABI와 `deployments/<chainId>.json`(31337=Anvil, 11155111=Sepolia)의 주소·배포 블록을 [`web/src/contracts/generated.ts`](../web/src/contracts/generated.ts)로 복사합니다. ABI를 `as const`로 저장해서 wagmi/viem이 함수 이름·인자 타입을 추론하고, 오타를 코드 작성 단계에서 잡아 줍니다.
+[`web/scripts/sync-contracts.mjs`](../web/scripts/sync-contracts.mjs)(`npm run sync`)가 Foundry 컴파일 결과의 Market ABI와 `deployments/<chainId>.json`(31337=Anvil, 450815=마루)의 프록시 주소·배포 블록을 [`web/src/contracts/generated.ts`](../web/src/contracts/generated.ts)로 복사합니다. ABI를 `as const`로 저장해서 wagmi/viem이 함수 이름·인자 타입을 추론하고, 오타를 코드 작성 단계에서 잡아 줍니다.
 
 [`wagmi.ts`](../web/src/config/wagmi.ts) 설정:
-- 체인: 하나만. [`network.ts`](../web/src/config/network.ts)가 Vite mode로 고름 — `npm run dev` → `anvil`(31337), `npm run dev:sepolia` → `sepolia`(11155111)
+- 체인: 하나만. [`network.ts`](../web/src/config/network.ts)가 Vite mode로 고름 — `npm run dev` → `anvil`(31337), `npm run dev:maroo` → 마루(450815), `npm run dev:sepolia` → `sepolia`(11155111, v2 미배포)
 - 지갑: `injected({ target: 'metaMask' })`만, `multiInjectedProviderDiscovery: false`
 - 읽기 통로: Anvil `http://127.0.0.1:8545`(1초 주기) / Sepolia 공개 RPC(4초 주기, `VITE_SEPOLIA_RPC_URL`로 교체 가능)
 - 화면 코드는 `anvil`·`31337`을 직접 쓰지 않고 `network.ts`의 `TARGET_CHAIN`, `IS_LOCAL`, 주소 상수만 씀. Sepolia에서는 tx 해시가 Etherscan 링크가 되고, Anvil 전용 nonce 안내는 나오지 않음. 자세한 배포 방법은 [SEPOLIA.md](SEPOLIA.md)
@@ -205,7 +181,7 @@ permit 서명이 안전한 이유:
 모든 쓰기 버튼이 같은 훅을 씁니다.
 
 ```
-⓪ MetaMask 네트워크가 31337이 아니면 → Anvil로 전환 요청
+⓪ MetaMask 네트워크가 대상 체인이 아니면 → 전환 요청
 ① simulateContract  [읽기]  실패할 tx면 여기서 걸러짐 → 서명 창 안 뜸, 가스 0
 ② MetaMask 서명 창  → 사용자가 확인 (거절하면 "서명을 거절했어요")
 ③ 서명된 tx 전송     → 해시 = 접수번호
@@ -214,36 +190,37 @@ permit 서명이 안전한 이유:
 ```
 
 - 시뮬레이션에 `account`를 꼭 넘겨야 `msg.sender`가 "나"로 계산됩니다.
-- ERC-20 오류(잔고·승인 부족)는 MockUSD에서 나지만 Escrow를 호출하다가 터지므로, 오류 해석용 ABI에 토큰 오류도 합쳐 둡니다.
-- [`errors.ts`](../web/src/shared/lib/errors.ts)가 custom error 이름, 서명 거절(4001), 권한 없음(4100), 네트워크 불일치, 가스 부족, nonce 문제를 한국어로 바꿉니다.
-
-### permit 서명 — [`usePermitSign`](../web/src/shared/hooks/usePermitSign.ts)
-
-`eip712Domain()`과 `nonces(owner)`를 컨트랙트에서 읽고, `signTypedData`로 `Permit(owner, spender, value, nonce, deadline)`에 서명받은 뒤 `parseSignature`로 v·r·s를 나눕니다. 서명 후 금액이 바뀌거나, nonce가 달라지거나, 유효기한이 지나면 화면이 "다시 서명해야 해요"를 표시합니다.
+- 물건값을 보내는 `buy`는 `value`(= 판매 가격)를 함께 넘깁니다. 시뮬레이션도 같은 금액으로 해서, 가격이 바뀌었으면 서명 전에 `WrongPayment`로 걸러집니다.
+- [`errors.ts`](../web/src/shared/lib/errors.ts)가 custom error 이름, 서명 거절(4001), 권한 없음(4100), 네트워크 불일치, 가스 부족, nonce 문제, 마루 PCL 오류(실명 증명 없음·한도 초과)를 한국어로 바꿉니다.
 
 ### 체인 시각 — [`useChainNow`](../web/src/shared/hooks/useChainNow.ts)
 
-컨트랙트는 마감을 `block.timestamp`로 판정합니다. Anvil에서 `evm_increaseTime`으로 시간을 앞당기면 체인이 실제 시계보다 앞서므로, 화면은 **`max(마지막 블록 시각, 내 시계)`** 를 기준으로 마감 여부와 기본 마감일(체인 시각 + 1일)을 계산합니다.
+컨트랙트는 마감을 `block.timestamp`로 판정합니다. Anvil에서 `evm_increaseTime`으로 시간을 앞당기면 체인이 실제 시계보다 앞서므로, 화면은 **`max(마지막 블록 시각, 내 시계)`** 를 기준으로 확정 기한이 지났는지를 계산합니다.
 
 ### 목록과 새로고침
 
-- 거래 목록: `getDealIdsByBuyer/Seller`로 번호를 읽고, `useReadContracts`(multicall)로 `getDeal`을 한꺼번에 읽습니다.
+- 판매글 피드: `nextListingId`로 개수를 알고 1번부터 `getListing`을 multicall로 한꺼번에 읽습니다. 글이 많아지면 서버 인덱서가 대신합니다.
+- 내 거래: `getDealIdsByBuyer/Seller` → `getDeal` → `getListing`(물건 제목·사진) 순서로 읽습니다.
 - 새 블록이 생길 때마다(`useBlockNumber({ watch: true })`) 잔고·목록·거래 내역을 다시 읽습니다. 다른 계정에서 보낸 트랜잭션 결과도 자동으로 반영됩니다.
-- 화면은 주소의 `#` 뒤로 바뀝니다(`#/`, `#/create`, `#/wallet`, `#/deal/3`). 새로고침·뒤로 가기가 그대로 되고, 상세 화면에서 MetaMask 계정을 바꾸면 역할과 버튼이 새 계정 기준으로 다시 계산됩니다.
+- 화면은 주소의 `#` 뒤로 바뀝니다(`#/`, `#/sell`, `#/my`, `#/wallet`, `#/listing/5`, `#/deal/3`). 새로고침·뒤로 가기가 그대로 되고, 상세 화면에서 MetaMask 계정을 바꾸면 역할과 버튼이 새 계정 기준으로 다시 계산됩니다.
 
 ### 거래 내역 — [`DealTimeline`](../web/src/features/deal-detail/DealTimeline.tsx)
 
-`getContractEvents`로 이 거래(`args: { id }`)의 `DealCreated`/`DealReleased`/`DealRefunded` 로그를 컨트랙트 배포 블록(`startBlock`)부터 찾고, 각 로그의 블록(시각)과 영수증(서명자, 가스, 가스 가격)을 함께 읽어 시간순으로 표시합니다. 실제 서비스는 The Graph 같은 인덱서를 씁니다.
+`getContractEvents`로 이 거래(`args: { id }`)의 `DealCreated`/`DealReleased`/`DealRefunded`/`DisputeOpened`/`DisputeResolved` 로그를 컨트랙트 배포 블록(`startBlock`)부터 찾고, 각 로그의 블록(시각)과 영수증(서명자, 가스, 가스 가격)을 함께 읽어 시간순으로 표시합니다. 실제 서비스는 The Graph 같은 인덱서를 씁니다.
 
 ### 역할별 버튼
 
-| 내 역할 | 거래 상태 | 보이는 버튼 |
-|---|---|---|
-| 구매자 | 진행중 | 구매확정 |
-| 판매자 | 진행중 | 거래 취소, 마감 지나 자동 지급 받기(마감 전에는 비활성) |
-| 누구든 | 끝난 거래 | 결과만 표시 |
+| 화면 | 누가 | 상태 | 보이는 버튼 |
+|---|---|---|---|
+| 판매글 | 판매자 | 판매중 | 판매 취소 |
+| 판매글 | 다른 사람 | 판매중 | 안전결제로 구매 |
+| 판매글 | 누구든 | 예약중·거래완료 | 연결된 거래 보기 |
+| 거래 | 구매자 | 보관 중 | 구매확정, 분쟁 신청 |
+| 거래 | 판매자 | 보관 중 | 거래 취소, 기한 지나 받아 가기(기한 전 비활성), 분쟁 신청 |
+| 거래 | 중재자 | 분쟁 중 | 구매자에게 환불 / 판매자에게 지급 |
+| 거래 | 누구든 | 끝남 | 결과만 표시 |
 
-버튼 숨기기는 **편의일 뿐 보안이 아닙니다.** 화면을 거치지 않고 `cast`로 직접 호출해도 컨트랙트가 `NotBuyer`/`NotSeller`로 막습니다.
+버튼 숨기기는 **편의일 뿐 보안이 아닙니다.** 화면을 거치지 않고 `cast`로 직접 호출해도 컨트랙트가 `NotBuyer`/`NotSeller`/`NotArbiter`로 막습니다.
 
 ### 개발 보조 스크립트
 
@@ -255,16 +232,17 @@ permit 서명이 안전한 이유:
 
 `anvil_setNonce`는 로컬 개발 노드에만 있는 기능이며, 실제 이더리움에서는 nonce를 바꿀 수 없습니다.
 
-배포 스크립트([Deploy.s.sol](../contracts/script/Deploy.s.sol))는 `--private-key` 없이 실행하면 안내 후 중단하고, `--broadcast`로 실제 배포했을 때만 주소 파일을 씁니다.
+배포 스크립트([DeployMarket.s.sol](../contracts/script/DeployMarket.s.sol))는 `--private-key`나 `--account` 없이 실행하면 안내 후 중단하고, `--broadcast`로 실제 배포했을 때만 주소 파일을 씁니다.
 
 ---
 
 ## 5. 테스트
 
-`cd contracts && forge test` — 41개.
+`cd contracts && forge test` — 74개 (Market 33 + v1 41).
 
 | 파일 | 검사 내용 |
 |---|---|
+| [Market.t.sol](../contracts/test/Market.t.sol) | 프록시 뒤에서 실행. 초기화(두 번·로직 직접 호출 차단), 판매글 규칙(가격 0·빈 제목·글자 수), 판매 취소 권한·상태, 결제(정확한 금액만, 본인 구매 금지, 예약중 재구매 금지), 결말 3가지, 기한 경계값, 재처리 금지, 분쟁·중재 권한, **송금 실패 시 분쟁으로 회수**, **재진입 공격 차단**, 관리자 설정 |
 | [MockUSD.t.sol](../contracts/test/MockUSD.t.sol) | 이름·심볼·소수점, faucet 지급·이벤트·반복 호출, permit 도메인 |
 | [Escrow.t.sol](../contracts/test/Escrow.t.sol) | 정상 흐름(생성, 결말 3가지, 마감 후 구매확정, 여러 거래 독립), 입력 규칙 위반, 권한 위반, 시간 경계값, 끝난 거래 재처리, 없는 거래, **퍼즈**(무작위 금액 256회 — 돈이 새거나 생기지 않음), **재진입 공격**(악성 토큰이 이중 지급 시도 → `nonReentrant`가 차단) |
 | [EscrowPermit.t.sol](../contracts/test/EscrowPermit.t.sol) | permit 정상, front-running 생존, 다른 키로 서명, 남의 서명 제출, 만료, 금액 불일치, 재사용, permit은 맞지만 규칙 위반, 가스 비교 |
@@ -284,4 +262,4 @@ permit 서명이 안전한 이유:
 | 09 Ethereum Introduction (EVM) | Solidity → EVM 바이트코드 컴파일. EVM에는 소수가 없어 `decimals`(6) 약속으로 금액 표시 (1 mUSD = 1,000,000) |
 | 10 Accounts, Transactions, Blocks | EOA(구매자·판매자) vs 컨트랙트 계정(MockUSD·Escrow). 읽기는 tx가 아니라 블록·nonce 변화 없음. approve + createDeal = 서로 다른 컨트랙트에 보내는 2개의 tx. 실패하면 전체 revert(원자성)되지만 가스는 소모. 수수료 = gasUsed × effectiveGasPrice (EIP-1559 base fee가 한산한 블록에서 내려감), storage를 처음 채우는 첫 거래가 가장 비쌈. 이벤트 로그는 영수증에 남아 과거 기록 조회에 쓰임. nonce는 순서대로만 처리되어 Anvil 재시작 시 MetaMask와 어긋남. 배포도 트랜잭션, 배포 주소는 배포자 주소 + nonce로 결정 |
 | 11 Smart Contracts & DApps | 중개 회사 대신 코드가 돈을 보관. 버튼 숨기기는 편의일 뿐, 권한 검사는 컨트랙트가 담당. 블록체인에는 타이머가 없어 "자동 지급"도 누군가 tx를 보내야 실행됨. 블록체인은 조건 검색을 못 해서 주소별 목록·indexed 이벤트로 해결 |
-| 13 Blockchain Applications | 실제 USDC도 같은 ERC-20 + permit 구조(발행 권한만 Circle에 제한). 이 구조에 감사·분쟁 중재·수수료를 더하면 실서비스형 에스크로 |
+| 13 Blockchain Applications | 실제 USDC도 같은 ERC-20 + permit 구조(발행 권한만 Circle에 제한, v1). v2는 판매글·분쟁 중재·업그레이드 가능 구조를 더한 실서비스형 에스크로이고, 마루에서는 체인 기본 코인인 원화 OKRW로 결제 |

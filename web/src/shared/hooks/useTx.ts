@@ -4,7 +4,6 @@ import { useAccount, useConfig } from 'wagmi'
 import { simulateContract, switchChain, waitForTransactionReceipt, writeContract } from 'wagmi/actions'
 import type { Abi, Address, Hash, TransactionReceipt } from 'viem'
 import { EXPLORER_NAME, IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
-import { mockUsdAbi } from '../../contracts/generated'
 import { toKoreanError } from '../lib/errors'
 
 /**
@@ -34,11 +33,9 @@ type TxRequest = {
   abi: Abi
   functionName: string
   args?: readonly unknown[]
+  /** 함께 보낼 코인(wei). 물건값을 결제하는 buy에서만 쓴다 (msg.value) */
+  value?: bigint
 }
-
-// ERC-20 오류(잔고/승인 부족)는 MockUSD에서 나지만 Escrow를 호출하다가 터진다.
-// 오류 해석용 ABI에 토큰 오류도 넣어 둬야 이름(ERC20InsufficientAllowance)으로 해석할 수 있다.
-const tokenErrors = mockUsdAbi.filter((item) => item.type === 'error')
 
 /**
  * 모든 쓰기 버튼이 공통으로 쓰는 훅.
@@ -72,7 +69,7 @@ export function useTx() {
       setState({ phase: 'simulating' })
       const { request } = await simulateContract(config, {
         ...req,
-        abi: [...req.abi, ...tokenErrors],
+        abi: req.abi,
         account,
         chainId: TARGET_CHAIN.id,
       })

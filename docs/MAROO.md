@@ -5,12 +5,16 @@
 | | Sepolia | 마루 테스트넷 |
 |---|---|---|
 | 실행 | `npm run dev:sepolia` | `npm run dev:maroo` |
-| 주소 파일 | `deployments/11155111.json` | `deployments/450815.json` |
+| 주소 파일 | `deployments/v1/11155111.json` | `deployments/450815.json` (v2), `deployments/v1/450815.json` (v1) |
 | 가스 화폐 | SepoliaETH | **tOKRW** (테스트넷 원화, 18자리) |
 | 탐색기 | sepolia.etherscan.io | [explorer-testnet.maroo.io](https://explorer-testnet.maroo.io) |
 | faucet | 여러 곳 | [faucet.maroo.io](https://faucet.maroo.io) (지갑 연결 방식) |
 
 ## 배포된 주소
+
+**v2 Market**: 아직 배포 전입니다. 아래 3번 명령으로 배포하면 `deployments/450815.json`에 기록됩니다.
+
+**v1 기록** (구매자가 판매자·금액을 입력하던 첫 버전):
 
 | 컨트랙트 | 주소 |
 |---|---|
@@ -44,13 +48,14 @@ MetaMask → 네트워크 선택 → **네트워크 추가** → **수동으로 
 
 ```bash
 cd contracts
-forge script script/Deploy.s.sol --rpc-url maroo --account dev --broadcast --with-gas-price 10000gwei
+forge script script/DeployMarket.s.sol --rpc-url maroo --account dev --broadcast --with-gas-price 10000gwei
 ```
 
 - `--rpc-url maroo`: `foundry.toml`의 `[rpc_endpoints]`에 등록한 `https://rpc-testnet.maroo.io`
-- `--with-gas-price 10000gwei`: 가스 가격 상한. 지갑에 미리 있어야 하는 양을 약 50 tOKRW로 줄입니다(없으면 약 80 tOKRW).
-- 실제 비용: MockUSD 약 166만 가스 + Escrow 약 197만 가스, 가스 가격 9,000 gwei → **약 32.6 tOKRW**
-- 끝나면 `deployments/450815.json`에 주소와 배포 블록이 기록됩니다.
+- `--with-gas-price 10000gwei`: 가스 가격 상한. 지갑에 미리 있어야 하는 양을 줄입니다.
+- v2 예상: 로직 + 프록시 + 프록시 관리자 3개, 약 428만 가스 → 가스 가격 9,000 gwei 기준 **약 39 tOKRW** (지갑에 약 56 tOKRW 필요). v1은 약 32.6 tOKRW였습니다.
+- 배포 지갑이 관리자이자 **중재자**가 됩니다. 구매확정 기한은 기본 10분입니다(시연에서 기다릴 수 있게). 바꾸려면 앞에 `CONFIRM_PERIOD=초 ARBITER=주소`를 붙입니다.
+- 끝나면 `deployments/450815.json`에 Market(프록시) 주소와 배포 블록이 기록됩니다.
 
 ## 4. 웹 화면 연결
 
@@ -60,7 +65,7 @@ npm run sync        # 450815.json 주소를 화면 코드로 복사
 npm run dev:maroo   # http://localhost:5173
 ```
 
-화면에서 "지갑 연결" → 네트워크가 다르면 "마루 테스트넷로 전환"을 누릅니다. 수수료는 tOKRW로 표시되고, tx 해시를 누르면 마루 탐색기로 이동합니다.
+화면에서 "지갑 연결" → 네트워크가 다르면 "마루 테스트넷로 전환"을 누릅니다. 물건값과 수수료 모두 tOKRW로 표시되고, tx 해시를 누르면 마루 탐색기로 이동합니다.
 
 ## 마루가 이더리움과 다른 점
 

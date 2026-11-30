@@ -1,12 +1,13 @@
-import { parseUnits } from 'viem'
+import { parseEther } from 'viem'
 
-/** mUSD 소수점 자릿수. 컨트랙트의 decimals()와 같아야 한다. */
-export const MUSD_DECIMALS = 6
+/** 체인 기본 코인(OKRW·ETH) 소수점 자릿수. 둘 다 18자리라 viem의 parseEther/formatEther를 그대로 쓴다 */
+export const COIN_DECIMALS = 18
 
-/** 사용자가 입력한 금액 문자열("12.5") → 체인 정수 금액(12_500_000n). 형식이 틀리면 undefined */
-export function parseAmount(text: string): bigint | undefined {
+/** 사용자가 입력한 금액 문자열("30000") → 체인 정수 금액(wei). 형식이 틀리면 undefined */
+export function parseCoin(text: string): bigint | undefined {
   try {
-    return text.trim() ? parseUnits(text.trim(), MUSD_DECIMALS) : undefined
+    const t = text.trim().replaceAll(',', '')
+    return t ? parseEther(t) : undefined
   } catch {
     return undefined
   }

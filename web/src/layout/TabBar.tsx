@@ -1,8 +1,9 @@
 import type { TabName } from '../app/router'
 
 const TABS: { name: TabName; icon: string; label: string }[] = [
-  { name: 'home', icon: '🏠', label: '내 거래' },
-  { name: 'create', icon: '✏️', label: '안전결제' },
+  { name: 'home', icon: '🏠', label: '홈' },
+  { name: 'sell', icon: '✏️', label: '판매하기' },
+  { name: 'my', icon: '📋', label: '내 거래' },
   { name: 'wallet', icon: '👛', label: '내 지갑' },
 ]
 

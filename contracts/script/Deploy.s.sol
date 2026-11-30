@@ -6,7 +6,8 @@ import {VmSafe} from "forge-std/Vm.sol";
 import {MockUSD} from "../src/MockUSD.sol";
 import {Escrow} from "../src/Escrow.sol";
 
-/// @notice MockUSD와 Escrow를 배포하고, 주소를 deployments/<chainId>.json에 기록한다.
+/// @notice [v1, 기록용] MockUSD와 Escrow를 배포하고, 주소를 deployments/v1/<chainId>.json에 기록한다.
+///         지금 웹 화면은 v2(Market, script/DeployMarket.s.sol)를 쓴다.
 /// @dev 실행:
 ///   Anvil  : forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --private-key <Anvil 0번 키>
 ///   Sepolia: forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --account dev
@@ -50,6 +51,6 @@ contract Deploy is Script {
         vm.serializeUint(obj, "startBlock", startBlock);
         vm.serializeAddress(obj, "MockUSD", address(token));
         string memory json = vm.serializeAddress(obj, "Escrow", address(escrow));
-        vm.writeJson(json, string.concat("./deployments/", vm.toString(block.chainid), ".json"));
+        vm.writeJson(json, string.concat("./deployments/v1/", vm.toString(block.chainid), ".json"));
     }
 }

@@ -1,15 +1,15 @@
 import 'viem/window' // window.ethereum(MetaMask가 주입하는 객체)의 타입 정의
 import { useAccount, useConnect, useDisconnect } from 'wagmi'
-import { formatMusd, shortAddress } from '../../shared/lib/format'
+import { formatCoin, shortAddress } from '../../shared/lib/format'
 import { toKoreanError } from '../../shared/lib/errors'
-import { useMusdBalance } from './useMusdBalance'
+import { useCoinBalance } from './useCoinBalance'
 
 /** 앱 바 오른쪽: 연결 전에는 "지갑 연결" 버튼, 연결 후에는 잔고·주소 칩 */
 export function ConnectButton() {
   const { address, isConnected } = useAccount()
   const { connect, connectors, isPending, error } = useConnect()
   const { disconnect } = useDisconnect()
-  const balance = useMusdBalance(address)
+  const balance = useCoinBalance(address)
 
   const hasMetaMask = typeof window !== 'undefined' && !!window.ethereum
 
@@ -28,7 +28,7 @@ export function ConnectButton() {
   return (
     <div className="wallet-chip">
       <div className="right">
-        <div className="balance">{formatMusd(balance)} mUSD</div>
+        <div className="balance">{formatCoin(balance)}</div>
         <div className="mono small muted" title={address}>
           {shortAddress(address)}
         </div>

@@ -1,5 +1,7 @@
 # Sepolia 테스트넷에 올리기
 
+> 📌 **v1 기록 문서입니다.** Sepolia에는 첫 버전(Escrow + MockUSD)만 배포했고, 지금 웹 화면(v2 Market)은 Anvil과 마루 테스트넷에서 씁니다. 아래 배포 명령은 이제 `deployments/v1/`에 기록되며, v2를 Sepolia에 올리려면 `script/DeployMarket.s.sol`을 쓰면 됩니다.
+
 로컬 Anvil에서 만든 디앱을 **이더리움 공식 테스트넷 Sepolia**(chainId `11155111`)에 배포하고, 같은 웹 화면으로 사용하는 방법입니다.
 
 | | Anvil | Sepolia |

@@ -2,24 +2,25 @@ import { useEffect, useState } from 'react'
 
 /**
  * 아주 작은 화면 전환기 (주소창의 # 뒤를 화면 이름으로 씀).
- *   #/             → 내 거래 (홈)
- *   #/create       → 안전결제 만들기
+ *   #/             → 판매글 목록 (홈)
+ *   #/sell         → 판매글 올리기
+ *   #/my           → 내 거래 (구매 · 판매 · 내 판매글)
  *   #/wallet       → 내 지갑
+ *   #/listing/5    → 판매글 #5 상세
  *   #/deal/3       → 거래 #3 상세
  *
  * 왜 #을 쓰나? 서버 설정 없이도 새로고침·뒤로 가기가 그대로 동작해서, 정적 호스팅(Vercel 등)에 올려도 안전하다.
  * 휴대폰의 "뒤로" 제스처로 상세 → 목록으로 돌아가는 앱 같은 동작도 이 덕분에 된다.
  */
-export type Route = { name: 'home' } | { name: 'create' } | { name: 'wallet' } | { name: 'deal'; id: bigint }
+export type TabName = 'home' | 'sell' | 'my' | 'wallet'
 
-export type TabName = 'home' | 'create' | 'wallet'
+export type Route = { name: TabName } | { name: 'listing'; id: bigint } | { name: 'deal'; id: bigint }
 
 function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
-  const deal = path.match(/^deal\/(\d+)$/)
-  if (deal) return { name: 'deal', id: BigInt(deal[1]) }
-  if (path === 'create') return { name: 'create' }
-  if (path === 'wallet') return { name: 'wallet' }
+  const detail = path.match(/^(listing|deal)\/(\d+)$/)
+  if (detail) return { name: detail[1] as 'listing' | 'deal', id: BigInt(detail[2]) }
+  if (path === 'sell' || path === 'my' || path === 'wallet') return { name: path }
   return { name: 'home' }
 }
 
@@ -27,8 +28,9 @@ export function toHash(route: Route): string {
   switch (route.name) {
     case 'home':
       return '#/'
+    case 'listing':
     case 'deal':
-      return `#/deal/${route.id}`
+      return `#/${route.name}/${route.id}`
     default:
       return `#/${route.name}`
   }

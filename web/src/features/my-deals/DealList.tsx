@@ -7,12 +7,13 @@ export function DealList({ side, onOpen }: { side: DealSide; onOpen: (id: bigint
   const { connected, items } = useMyDeals(side)
 
   if (!connected) return <EmptyState icon="👛">지갑을 연결하면 목록이 보여요.</EmptyState>
-  if (items.length === 0) return <EmptyState icon="📦">아직 거래가 없어요.</EmptyState>
+  if (items.length === 0)
+    return <EmptyState icon="📦">{side === 'buyer' ? '아직 구매한 물건이 없어요.' : '아직 팔린 물건이 없어요.'}</EmptyState>
 
   return (
     <ul className="feed">
-      {items.map(({ id, deal }) => (
-        <DealListItem key={id.toString()} id={id} deal={deal} side={side} onOpen={() => onOpen(id)} />
+      {items.map((item) => (
+        <DealListItem key={item.id.toString()} item={item} side={side} onOpen={() => onOpen(item.id)} />
       ))}
     </ul>
   )

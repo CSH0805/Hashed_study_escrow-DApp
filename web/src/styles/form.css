@@ -16,12 +16,22 @@ button:active:not(:disabled) { transform: scale(0.98); } /* 누르는 느낌 */
 /* ── 입력 (글쓰기 화면처럼: 라벨 위, 큰 입력칸) ── */
 label { display: grid; gap: 6px; font-size: 15px; font-weight: 600; margin-bottom: 16px; flex: 1; min-width: 0; }
 .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
-input {
+input, textarea {
   font: inherit; font-size: 16px; font-weight: 400; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--text); width: 100%;
 }
-input:focus { outline: none; border-color: var(--text); }
-input:disabled { background: var(--surface); }
+textarea { resize: vertical; line-height: 1.5; }
+input:focus, textarea:focus { outline: none; border-color: var(--text); }
+input:disabled, textarea:disabled { background: var(--surface); }
+/* 판매글 쓰기: 사진 미리보기 + 사진 링크 입력 */
+.photo-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.photo-row .thumb.lg { width: 96px; aspect-ratio: 1; font-size: 34px; margin: 0; }
+/* 버튼처럼 보이는 링크 */
+.button-link {
+  display: block; text-align: center; padding: 13px; border-radius: 8px; border: 1px solid var(--line);
+  font-weight: 600; color: var(--text); margin-top: 8px;
+}
+.button-link:hover { background: var(--surface); text-decoration: none; }
 .price-input { position: relative; }
 .price-input input { padding-right: 64px; font-weight: 700; }
 .price-input .unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; }

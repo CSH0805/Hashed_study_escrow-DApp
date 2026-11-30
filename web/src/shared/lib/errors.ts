@@ -11,25 +11,37 @@ const WRONG_CHAIN = `MetaMask의 네트워크가 ${NETWORK_NAME}(${TARGET_CHAIN.
 
 /**
  * 컨트랙트의 custom error 이름 → 한국어 안내.
- * Escrow.sol에서 require("문자열") 대신 custom error를 쓴 덕분에,
+ * Market.sol에서 require("문자열") 대신 custom error를 쓴 덕분에,
  * 화면에서 "어떤 규칙에 걸렸는지"를 이름으로 정확히 구분할 수 있다.
  */
 const CONTRACT_ERRORS: Record<string, string> = {
-  // Escrow.sol
-  ZeroAmount: '금액은 0보다 커야 해요.',
-  InvalidSeller: '판매자 주소가 올바르지 않아요.',
-  SellerIsBuyer: '자기 자신을 판매자로 지정할 수 없어요.',
-  DeadlineInPast: '마감 시각이 이미 지났어요. (체인 시각 기준) 더 뒤의 시각을 골라 주세요.',
+  // 판매글
+  ZeroPrice: '가격은 0보다 커야 해요.',
+  EmptyTitle: '제목을 입력해 주세요.',
+  TooLong: '글이 너무 길어요. (제목 100바이트, 설명 1,000바이트, 사진 링크 300바이트까지)',
+  ListingNotFound: '존재하지 않는 판매글이에요.',
+  ListingNotActive: '판매중인 글이 아니에요. 이미 다른 사람이 결제했거나 판매가 끝났어요.',
+  SellerCannotBuy: '내가 올린 물건은 살 수 없어요.',
+  WrongPayment: '보낸 금액이 판매 가격과 달라요. 새로고침해서 가격을 다시 확인해 주세요.',
+  // 거래
   DealNotFound: '존재하지 않는 거래예요.',
   NotBuyer: '이 거래의 구매자만 할 수 있어요.',
-  NotSeller: '이 거래의 판매자만 할 수 있어요.',
-  DealNotFunded: '이미 끝난 거래라 다시 처리할 수 없어요.',
-  DeadlineNotPassed: '아직 마감 전이에요. 마감이 지난 뒤에 다시 시도해 주세요.',
-  PermitFailed: 'permit 서명이 유효하지 않아요. 서명이 만료됐거나, 금액이 바뀌었거나, 이미 사용된 서명이에요. 다시 서명해 주세요.',
+  NotSeller: '이 판매글·거래의 판매자만 할 수 있어요.',
+  NotParty: '이 거래의 구매자나 판매자만 분쟁을 신청할 수 있어요.',
+  DealNotFunded: '이미 끝났거나 분쟁 중인 거래라 처리할 수 없어요.',
+  DealNotDisputed: '분쟁 중인 거래가 아니에요.',
+  DeadlineNotPassed: '아직 구매확정 기한 전이에요. 기한이 지난 뒤에 다시 시도해 주세요.',
+  TransferFailed: '받는 쪽에 돈을 보내지 못했어요. (마루에서는 PCL 규칙에 막혔을 수 있어요) "분쟁 신청"으로 중재자에게 맡겨 주세요.',
+  // 관리
+  NotOwner: '관리자만 할 수 있어요.',
+  NotArbiter: '중재자만 할 수 있어요.',
   ReentrancyGuardReentrantCall: '재진입 호출이 차단됐어요.',
-  // OpenZeppelin ERC20 (MockUSD)
-  ERC20InsufficientAllowance: '승인(approve)한 금액이 부족해요. 1단계 승인을 먼저 해 주세요.',
-  ERC20InsufficientBalance: 'mUSD 잔고가 부족해요. "테스트 코인 받기"를 눌러 주세요.',
+  // 마루 PCL (체인의 규제 레이어)
+  EasNoAttestationReceived: '실명 확인(KYC) 증명이 없는 지갑이에요. kyc-testnet.maroo.io에서 본인 확인을 먼저 해 주세요.',
+  EasAttestationRevoked: '실명 확인 증명이 취소됐어요. 다시 본인 확인을 해 주세요.',
+  EasAttestationExpired: '실명 확인 증명이 만료됐어요. 다시 본인 확인을 해 주세요.',
+  ExceededPeriodicVolume: '오늘 보낼 수 있는 한도를 넘었어요. (실명 미확인 지갑은 하루 1,000만 OKRW)',
+  VolumeAboveMaxLimit: '한 번에 보낼 수 있는 한도를 넘었어요. (실명 미확인 지갑은 1회 200만 OKRW)',
 }
 
 /** 어떤 오류든 사용자에게 보여줄 한국어 문장으로 바꾼다. */
@@ -60,8 +72,8 @@ export function toKoreanError(err: unknown, context: 'tx' | 'connect' | 'switch'
     const msg = `${err.shortMessage} ${err.details ?? ''}`.toLowerCase()
     if (msg.includes('insufficient funds')) {
       return IS_LOCAL
-        ? '가스비로 낼 ETH가 없어요. MetaMask에서 Anvil 테스트 계정(구매자/판매자)을 선택했는지 확인해 주세요.'
-        : `가스비로 낼 ${GAS_SYMBOL}가 없어요. ${FAUCET_URL}에서 이 계정으로 받아 주세요.`
+        ? '물건값이나 가스비로 낼 ETH가 부족해요. MetaMask에서 Anvil 테스트 계정(구매자/판매자)을 선택했는지 확인해 주세요.'
+        : `물건값이나 가스비로 낼 ${GAS_SYMBOL}가 부족해요. ${FAUCET_URL}에서 이 계정으로 받아 주세요.`
     }
     if (msg.includes('nonce')) {
       if (!IS_LOCAL) return 'nonce가 맞지 않아요. 앞서 보낸 트랜잭션이 아직 대기 중일 수 있어요. 잠시 기다렸다가 다시 시도해 주세요.'

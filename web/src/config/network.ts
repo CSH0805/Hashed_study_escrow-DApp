@@ -71,8 +71,9 @@ export const RPC_URL = current.rpcUrl
 export const EXPLORER_URL: string | undefined = current.explorer?.url
 export const EXPLORER_NAME: string = current.explorer?.name ?? '블록 탐색기'
 
-/** 가스로 내는 기본 화폐 기호: Anvil·Sepolia는 ETH, 마루는 tOKRW */
+/** 체인 기본 코인 기호: Anvil·Sepolia는 ETH, 마루는 tOKRW. 가스도, 물건값도 이 코인으로 낸다 */
 export const GAS_SYMBOL = current.chain.nativeCurrency.symbol
+export const COIN_SYMBOL = GAS_SYMBOL
 export const FAUCET_URL = current.faucetUrl
 
 // 배포 주소: contracts/deployments/<chainId>.json → npm run sync → generated.ts 의 DEPLOYMENTS
@@ -82,7 +83,7 @@ const deployment = DEPLOYMENTS[TARGET_CHAIN.id]
 export const NOT_DEPLOYED = !deployment
 
 const ZERO = '0x0000000000000000000000000000000000000000' as const
-export const MOCK_USD_ADDRESS = deployment?.MockUSD ?? ZERO
-export const ESCROW_ADDRESS = deployment?.Escrow ?? ZERO
+/** Market(판매글 + 안전결제) 프록시 주소. 화면은 항상 프록시 주소로 호출한다 */
+export const MARKET_ADDRESS = deployment?.Market ?? ZERO
 /** 컨트랙트를 배포한 블록. 이벤트 로그를 이 블록부터 찾는다. (공개 체인은 블록 0부터 훑으면 너무 많아서 거부됨) */
 export const DEPLOY_BLOCK = deployment?.startBlock ?? 0n

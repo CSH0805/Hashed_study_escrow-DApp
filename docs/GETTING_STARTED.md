@@ -37,7 +37,7 @@ cd Hashed_study_escrow-DApp
 # 웹 패키지 설치
 cd web && npm install && cd ..
 
-# (선택) 컨트랙트 테스트 — 41개 통과하면 정상
+# (선택) 컨트랙트 테스트 — 74개 통과하면 정상
 cd contracts && forge test && cd ..
 ```
 
@@ -55,7 +55,7 @@ anvil
 **터미널 ② — 배포 후 화면 실행**
 ```bash
 cd contracts
-forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast \
+forge script script/DeployMarket.s.sol --rpc-url anvil --broadcast \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 
 cd ../web
@@ -65,8 +65,10 @@ npm run dev
 
   | 컨트랙트 | 주소 |
   |---|---|
-  | MockUSD | `0x5FbDB2315678afecb367f032d93F642f64180aa3` |
-  | Escrow | `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512` |
+  | Market (프록시, 화면이 쓰는 주소) | `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512` |
+  | Market 로직 | `0x5FbDB2315678afecb367f032d93F642f64180aa3` |
+
+  배포한 Anvil 0번 계정(`0xf39F…2266`)이 관리자이자 **중재자**입니다. 구매확정 기한은 1일입니다.
 
 - 배포는 **Anvil을 켤 때마다 한 번만** 합니다. 같은 Anvil에 여러 번 배포하면 주소가 바뀌는데, 그때는 `npm run sync`로 화면 주소를 맞춰 주세요.
 - `npm run dev`는 반드시 **`web/` 폴더에서** 실행합니다.
@@ -82,7 +84,7 @@ Anvil을 다시 켜면 MetaMask가 예전 nonce로 트랜잭션을 보내서 "�
 **요약**
 ```
 터미널 ① anvil
-터미널 ② cd contracts → forge script …(배포 한 번) → cd ../web → npm run dev
+터미널 ② cd contracts → forge script script/DeployMarket.s.sol …(배포 한 번) → cd ../web → npm run dev
 터미널 ③ cd web → npm run nonce-watch
 ```
 
@@ -112,9 +114,9 @@ Anvil을 다시 켜면 MetaMask가 예전 nonce로 트랜잭션을 보내서 "�
 1. 화면에서 **지갑 연결** → 구매자·판매자 **두 계정 모두 체크** → 연결
 2. 나중에 바꾸려면 MetaMask 아래쪽 `localhost:5173` 줄의 ⚙ → **연결된 계정 관리**에서 체크 후 저장
 
-**④ (선택) mUSD 잔고를 MetaMask에서도 보기**
+**④ (선택) 중재자 계정도 가져오기**
 
-토큰 → 토큰 가져오기 → 주소 `0x5FbDB2315678afecb367f032d93F642f64180aa3`, 심볼 `mUSD`, **소수점 6** (18로 넣으면 0처럼 보입니다)
+분쟁 시연을 하려면 Anvil 0번 계정(`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`, 개인키는 위 배포 명령의 `0xac09…ff80`)도 가져와 "중재자"로 이름을 바꿔 두세요.
 
 ---
 
@@ -124,23 +126,24 @@ Anvil을 다시 켜면 MetaMask가 예전 nonce로 트랜잭션을 보내서 "�
 
 | 단계 | 누가 | 할 일 | 확인 |
 |---|---|---|---|
-| 준비 | 구매자 | **1,000 mUSD 받기** | 잔고 1,000 mUSD |
-| 결말 ① 구매확정 | 구매자 | 판매자 주소 `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC`, 금액 `100` → **1단계 승인** → **2단계 예치** → 거래 상세에서 **구매확정** | 판매자로 바꾸면 잔고 +100, "지급완료" |
-| 결말 ② 거래 취소 | 구매자 → 판매자 | 거래 생성 → (판매자) **거래 취소** | 구매자 잔고 복구, "환불완료" |
-| 결말 ③ 마감 후 지급 | 구매자 → 판매자 | 거래 생성 → (판매자) 버튼이 꺼져 있는 것 확인 → 아래 명령으로 시간 앞당기기 → **자동 지급 받기** | 판매자 잔고 증가, "지급완료" |
-| 방식 B (permit) | 구매자 | 거래 만들기에서 **방식 B** 선택 → **1단계 서명**(MetaMask에 "서명 요청" 창, 가스 없음) → **2단계 예치**(트랜잭션 확인 창) | 트랜잭션은 1번만 |
+| 판매글 올리기 | 판매자 | **판매하기** 탭 → 제목 `기계식 키보드`, 가격 `3`, 설명 → **판매글 올리기** | 판매글 화면으로 이동, 홈 피드에 보임 |
+| 결제 | 구매자 | **홈**에서 그 글 선택 → **안전결제로 구매** (MetaMask에 3 ETH 보내는 확인 창) | 거래 화면으로 이동, "보관 중", 판매글은 "예약중" |
+| 결말 ① 구매확정 | 구매자 | 거래 화면에서 **구매확정** | 판매자 잔고 +3 ETH, "지급완료", 판매글 "거래완료" |
+| 결말 ② 거래 취소 | 판매자 | 새 글로 결제까지 한 뒤 (판매자) **거래 취소** | 구매자 잔고 복구, "환불완료" |
+| 결말 ③ 기한 후 받아 가기 | 판매자 | 결제 후 (판매자) 버튼이 꺼져 있는 것 확인 → 아래 명령으로 시간 앞당기기 → **기한 지나 받아 가기** | 판매자 잔고 증가 |
+| 결말 ④ 분쟁 | 구매자 → 중재자 | 결제 후 (구매자) **분쟁 신청** → (중재자) **구매자에게 환불** 또는 **판매자에게 지급** | 거래 내역에 "분쟁 신청", "중재자 결정" |
 
 **결말 ③의 시간 앞당기기** (새 터미널에서)
 ```bash
 cast rpc evm_increaseTime 90000 && cast rpc evm_mine   # 체인 시간 +25시간, 새 블록 생성
 ```
-화면 위쪽 "마지막 블록 시각"이 하루 뒤로 바뀌면 버튼이 켜집니다.
+화면 위쪽 "블록 시각"이 하루 뒤로 바뀌면 버튼이 켜집니다.
 
 **더 해 볼 것**
 - MetaMask 창에서 **거부**를 눌러 보기 → "서명을 거절했어요"
-- 금액 0, 판매자 칸에 내 주소 입력 → 서명 전에 안내
-- 방식 B에서 서명한 뒤 금액 바꾸기 → "다시 서명해야 해요"
-- 거래 상세 아래 **거래 내역**에서 방식 A와 B의 가스비 비교
+- 판매자 계정으로 자기 글의 구매 버튼 찾아보기 → 대신 "판매 취소"만 보임 (`cast`로 직접 사도 `SellerCannotBuy`)
+- 판매글을 올린 뒤 **내 거래 → 내 판매글**에서 상태 확인
+- 거래 상세 아래 **거래 내역**에서 단계별 가스비 비교
 
 ---
 
@@ -150,13 +153,15 @@ cast rpc evm_increaseTime 90000 && cast rpc evm_mine   # 체인 시간 +25시간
 
 ```bash
 export ETH_RPC_URL=http://127.0.0.1:8545
-T=0x5FbDB2315678afecb367f032d93F642f64180aa3      # MockUSD
-B=0x70997970C51812dc3A010C7d01b50e0d17dc79C8      # 구매자
+M=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512      # Market (프록시)
+SELLER_KEY=0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a   # 판매자 (Anvil #2)
+BUYER_KEY=0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d    # 구매자 (Anvil #1)
 
-cast call $T "balanceOf(address)(uint256)" $B      # 읽기: 블록·nonce 그대로
-cast send $T "faucet()" --private-key 0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d   # 쓰기
-cast call $T "balanceOf(address)(uint256)" $B      # +1000000000 (= 1,000 mUSD, 소수점 6자리)
-cast nonce $B && cast block-number                 # 둘 다 늘어 있음
+cast send $M "createListing(string,string,string,uint256)" "책상" "" "" 1ether --private-key $SELLER_KEY   # 쓰기: 판매글
+cast call $M "nextListingId()(uint256)"                                  # 읽기: 다음 글 번호
+cast send $M "buy(uint256)" 1 --value 1ether --private-key $BUYER_KEY    # 쓰기: 정확히 가격만큼 보내야 성공
+cast send $M "buy(uint256)" 1 --value 1ether --private-key $BUYER_KEY    # 다시 사면 ListingNotActive로 실패
+cast balance $M --ether                                                   # 컨트랙트가 1 ETH 보관 중
 ```
 
 ---
@@ -168,10 +173,11 @@ cast nonce $B && cast block-number                 # 둘 다 늘어 있음
 | `forge: command not found` | PATH 미등록. `~/.zshrc`에 `export PATH="$PATH:$HOME/.foundry/bin"` 추가 후 터미널 재시작 |
 | `npm run dev`에서 `Could not read package.json` | `contracts/` 폴더에서 실행함. `cd ../web` 후 실행 |
 | "블록에 담기기를 기다리는 중"에서 멈춤, 15초 후 빨간 오류, `nonce too high` | Anvil을 재시작하면 체인 nonce는 0으로 돌아가는데 MetaMask는 예전 nonce로 보냄 → 터미널 ③에서 **`npm run nonce-watch`**(또는 한 번만 `npm run fix-nonce`). MetaMask 쪽에서 고치려면 설정에서 "논스"를 검색해 **활동 및 논스 데이터 지우기**(최신 버전은 "고급" 메뉴가 없음) |
-| 잔고가 `- mUSD`로 표시 | 화면이 보는 주소에 컨트랙트가 없음. 배포를 안 했거나, Anvil을 재시작한 뒤 배포를 다시 안 함. 여러 번 배포해 주소가 바뀌었다면 `npm run sync` |
+| 판매글이 안 보이거나 "불러오는 중"에서 멈춤 | 화면이 보는 주소에 컨트랙트가 없음. 배포를 안 했거나, Anvil을 재시작한 뒤 배포를 다시 안 함. 여러 번 배포해 주소가 바뀌었다면 `npm run sync` |
 | "The requested method and/or account has not been authorized" | 사이트에 계정·네트워크 권한이 없음 → `localhost:5173` 연결 설정에서 계정 체크, 네트워크를 Anvil로 |
 | 화면 주소와 MetaMask 위쪽 계정이 다름 | 화면 주소가 기준. MetaMask 아래쪽에 "연결되지 않음"이 보이면 "연결" 클릭 |
 | 가스비(ETH) 부족 | MetaMask 기본 계정(Account 1)은 Anvil에 ETH가 없음 → 가져온 Anvil 계정 사용 |
 | "Anvil 노드에 연결할 수 없어요", MetaMask "Anvil에 연결할 수 없습니다" | 터미널 ①의 `anvil`이 꺼짐. 다시 켜고 배포부터 다시 |
-| 마감을 오늘로 했는데 "이미 지났다"고 함 | `evm_increaseTime`으로 체인 시각이 실제 시각보다 앞서 있음. 화면 위 "마지막 블록 시각" 기준으로 입력 |
-| 배포 스크립트가 "--private-key 를 붙여 실행하세요"로 멈춤 | 키 없이 실행함. 위 배포 명령을 그대로 복사해 실행 |
+| 결제했는데 확정 기한이 이상함 | `evm_increaseTime`으로 체인 시각이 실제 시각보다 앞서 있음. 기한은 체인 시각 + 1일 |
+| "보낸 금액이 판매 가격과 달라요" | 판매글 가격이 바뀌었거나 `cast`로 다른 금액을 보냄. 화면 버튼은 항상 정확한 가격을 보냄 |
+| 배포 스크립트가 "--private-key 또는 --account 를 붙여 실행하세요"로 멈춤 | 키 없이 실행함. 위 배포 명령을 그대로 복사해 실행 |
