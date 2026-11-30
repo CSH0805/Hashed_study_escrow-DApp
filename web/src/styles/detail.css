@@ -53,3 +53,4 @@
 
 .actions .ghost { flex-basis: 100%; min-width: 0; }
 .warn-box { background: var(--warn-bg); }
+.buy-bar-buttons { display: flex; gap: 8px; }

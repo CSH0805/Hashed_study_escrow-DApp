@@ -2,7 +2,12 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
-import {TransparentUpgradeableProxy} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
+import {
+    TransparentUpgradeableProxy,
+    ITransparentUpgradeableProxy
+} from "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
+import {ProxyAdmin} from "@openzeppelin/contracts/proxy/transparent/ProxyAdmin.sol";
+import {ERC1967Utils} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Utils.sol";
 import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import {Market} from "../src/Market.sol";
 
@@ -392,5 +397,86 @@ contract MarketTest is Test {
         vm.prank(owner);
         market.setArbiter(stranger);
         assertEq(market.arbiter(), stranger);
+    }
+
+    // ───────────── 판매글 수정 ─────────────
+
+    function test_UpdateListing() public {
+        uint256 id = _list();
+        vm.expectEmit(true, false, false, true);
+        emit Market.ListingUpdated(id, 25_000 ether, unicode"키보드 가격 내려요");
+        vm.prank(seller);
+        market.updateListing(id, unicode"키보드 가격 내려요", unicode"급처", "", 25_000 ether);
+
+        Market.Listing memory l = market.getListing(id);
+        assertEq(l.title, unicode"키보드 가격 내려요");
+        assertEq(l.description, unicode"급처");
+        assertEq(l.imageURI, "");
+        assertEq(l.price, 25_000 ether);
+        assertEq(l.seller, seller); // 판매자·상태·등록 시각은 그대로
+        assertEq(uint8(l.status), uint8(Market.ListingStatus.Active));
+    }
+
+    function test_RevertWhen_UpdateByOther() public {
+        uint256 id = _list();
+        vm.prank(stranger);
+        vm.expectRevert(Market.NotSeller.selector);
+        market.updateListing(id, "A", "", "", 1);
+    }
+
+    function test_RevertWhen_UpdateReserved() public {
+        (uint256 id,) = _listAndBuy();
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(Market.ListingNotActive.selector, id));
+        market.updateListing(id, "A", "", "", 1);
+    }
+
+    function test_RevertWhen_UpdateWithBadInput() public {
+        uint256 id = _list();
+        vm.startPrank(seller);
+        vm.expectRevert(Market.ZeroPrice.selector);
+        market.updateListing(id, "A", "", "", 0);
+        vm.expectRevert(Market.EmptyTitle.selector);
+        market.updateListing(id, "", "", "", 1);
+        vm.stopPrank();
+    }
+
+    /// 판매자가 가격을 올린 뒤 구매자가 옛 가격으로 결제하면 실패 (가격을 몰래 바꿔 더 받아 갈 수 없음)
+    function test_BuyAtOldPriceFailsAfterUpdate() public {
+        uint256 id = _list();
+        vm.prank(seller);
+        market.updateListing(id, "A", "", "", PRICE * 2);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(Market.WrongPayment.selector, PRICE * 2, PRICE));
+        market.buy{value: PRICE}(id);
+    }
+
+    // ───────────── 업그레이드 ─────────────
+
+    /// 프록시의 로직만 새 버전으로 바꿔도, 이미 저장된 판매글·거래·잔고는 그대로 남는다
+    function test_UpgradeKeepsData() public {
+        (uint256 id, uint256 dealId) = _listAndBuy();
+        ProxyAdmin admin = ProxyAdmin(address(uint160(uint256(vm.load(address(market), ERC1967Utils.ADMIN_SLOT)))));
+        assertEq(admin.owner(), owner);
+
+        Market newLogic = new Market();
+        vm.prank(owner);
+        admin.upgradeAndCall(ITransparentUpgradeableProxy(address(market)), address(newLogic), "");
+
+        assertEq(
+            address(uint160(uint256(vm.load(address(market), ERC1967Utils.IMPLEMENTATION_SLOT)))), address(newLogic)
+        );
+        assertEq(market.getListing(id).title, unicode"중고 키보드");
+        assertEq(market.getDeal(dealId).amount, PRICE);
+        assertEq(address(market).balance, PRICE);
+        assertEq(market.owner(), owner);
+    }
+
+    function test_RevertWhen_UpgradeByStranger() public {
+        ProxyAdmin admin = ProxyAdmin(address(uint160(uint256(vm.load(address(market), ERC1967Utils.ADMIN_SLOT)))));
+        Market newLogic = new Market();
+        vm.prank(stranger);
+        vm.expectRevert();
+        admin.upgradeAndCall(ITransparentUpgradeableProxy(address(market)), address(newLogic), "");
     }
 }

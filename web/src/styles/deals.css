@@ -40,3 +40,12 @@
 .badge.l1 { color: var(--ok); background: var(--ok-soft); }
 .badge.l2, .badge.l3 { color: var(--muted); background: var(--surface); }
 
+
+/* 피드 위 검색창 */
+.search { position: relative; margin-bottom: 10px; }
+.search input { padding-left: 40px; padding-right: 40px; border-radius: 999px; background: var(--surface); border-color: transparent; }
+.search input:focus { background: var(--bg); border-color: var(--text); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; opacity: 0.6; pointer-events: none; }
+.search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; padding: 6px 10px; color: var(--muted); font-size: 14px; }
+.search-clear:active:not(:disabled) { transform: translateY(-50%) scale(0.95); }

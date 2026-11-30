@@ -48,9 +48,10 @@ escrow-DApp/
 │   │   ├── Market.sol            v2: 판매글 + 안전결제 (지금 웹이 쓰는 컨트랙트)
 │   │   ├── Escrow.sol            v1 기록: 구매자가 판매자·금액을 입력하는 에스크로
 │   │   └── MockUSD.sol           v1 기록: 테스트용 스테이블코인 (ERC-20 + permit)
-│   ├── test/                     Foundry 테스트 74개 (Market 33 + v1 41)
+│   ├── test/                     Foundry 테스트 81개 (Market 40 + v1 41)
 │   ├── script/
 │   │   ├── DeployMarket.s.sol    v2 배포: 로직 + 프록시, deployments/<chainId>.json 기록
+│   │   ├── UpgradeMarket.s.sol   v2 업그레이드: 프록시는 그대로, 로직만 새 버전으로
 │   │   └── Deploy.s.sol          v1 배포 (기록용), deployments/v1/ 에 기록
 │   ├── deployments/<chainId>.json  v2 Market 주소 (웹이 읽음). v1/ 은 이전 배포 기록
 │   └── lib/                      OpenZeppelin, forge-std (git submodule)
@@ -61,14 +62,15 @@ escrow-DApp/
     └── src/                      기능(화면)별로 폴더를 나누고, 한 파일에는 한 가지 일만 둠
         ├── main.tsx              진입점 (wagmi·react-query Provider)
         ├── App.tsx               앱 뼈대: 앱 바 + 지금 화면 + 탭 바 (화면 고르기만 함)
-        ├── app/router.ts         #/ · #/sell · #/my · #/wallet · #/listing/5 · #/deal/3 화면 전환
+        ├── app/router.ts         #/ · #/sell · #/my · #/wallet · #/listing/5 · #/listing/5/edit · #/deal/3 화면 전환
         ├── config/               network.ts(체인·주소 선택), wagmi.ts(지갑·RPC 설정)
         ├── contracts/generated.ts  (자동 생성) Market ABI와 체인별 주소
         ├── layout/               AppBar, TabBar, ScreenHeader(← 뒤로), NotDeployed
         ├── features/
-        │   ├── listings/         홈 피드: FeedScreen, ListingCard, useListings
+        │   ├── listings/         홈 피드: FeedScreen, ListingCard, SearchBar, searchByTitle(제목 검색), useListings
         │   ├── sell/             판매하기: SellScreen, ListingFormFields, useListingForm, validateListingForm, useCreateListing
         │   ├── listing-detail/   판매글 상세: ListingDetailScreen, ListingActions, useListing, useBuy, useCancelListing
+        │   ├── edit-listing/     판매글 수정: EditListingScreen, EditListingForm, useUpdateListing (입력칸은 sell/ 것을 재사용)
         │   ├── my-deals/         내 거래: MyScreen, DealList, DealListItem, MyListings, useMyDeals, useMyListings
         │   ├── deal-detail/      거래 상세: DealDetailScreen, DealSummary, DealActions, DealTimeline, useDeal, useDealEvents
         │   └── wallet/           내 지갑: WalletScreen, WalletSummary, CoinGuide, ConnectButton, NetworkGuard, TestnetNotice, useCoinBalance
@@ -109,6 +111,7 @@ escrow-DApp/
 | 함수 | 누가 | 하는 일 |
 |---|---|---|
 | `createListing(title, description, imageURI, price)` | 누구나(판매자) | 판매글 등록 |
+| `updateListing(id, title, description, imageURI, price)` | 판매자 | 판매중일 때만 수정. 결제된 뒤에는 가격을 못 바꿈 |
 | `cancelListing(id)` | 판매자 | 판매중인 글 내리기 |
 | `buy(listingId)` payable | 판매자 외 누구나 | `msg.value == price`일 때만. 거래 생성, 돈 보관, 글은 예약중 |
 | `release(dealId)` | 구매자 | 구매확정 → 판매자에게 지급, 글은 거래완료 |
@@ -122,7 +125,7 @@ escrow-DApp/
 #### 상태 전이
 
 ```
-판매글: Active ──buy──▶ Reserved ──release/claim/중재(판매자)──▶ Sold
+판매글: Active ──buy──▶ Reserved      (Active일 때만 updateListing 가능) ──release/claim/중재(판매자)──▶ Sold
           │                    └──refund/중재(구매자)────────────▶ Cancelled
           └──cancelListing──────────────────────────────────────▶ Cancelled
 
@@ -137,7 +140,7 @@ escrow-DApp/
 
 #### 이벤트
 
-`ListingCreated`, `ListingCancelled`, `DealCreated`, `DealReleased(afterDeadline)`, `DealRefunded`, `DisputeOpened`, `DisputeResolved`, `ConfirmPeriodChanged`, `ArbiterChanged`. 거래 번호(`id`)가 indexed라 거래 내역 화면이 "이 거래의 로그만" 골라 읽습니다.
+`ListingCreated`, `ListingUpdated`, `ListingCancelled`, `DealCreated`, `DealReleased(afterDeadline)`, `DealRefunded`, `DisputeOpened`, `DisputeResolved`, `ConfirmPeriodChanged`, `ArbiterChanged`. 거래 번호(`id`)가 indexed라 거래 내역 화면이 "이 거래의 로그만" 골라 읽습니다.
 
 #### 보안
 
@@ -147,9 +150,11 @@ escrow-DApp/
 - **관리자와 중재자 분리**: 관리자는 설정만, 중재자는 분쟁 거래만. 누구도 진행 중인 거래의 돈을 마음대로 꺼낼 수 없습니다.
 - **프록시**: 로직 컨트랙트는 생성자에서 `_disableInitializers()`로 잠그고, 프록시를 만들 때 `initialize`를 한 번만 실행합니다. 저장 변수 뒤에 `__gap`을 둬 업그레이드 시 저장 위치가 밀리지 않게 합니다. OpenZeppelin v5의 `ReentrancyGuard`는 이름 붙은 저장 슬롯을 쓰고 "ENTERED(2)인지"만 검사해서 프록시 뒤에서도 그대로 동작합니다.
 
-#### 배포 구조 ([DeployMarket.s.sol](../contracts/script/DeployMarket.s.sol))
+#### 배포와 업그레이드 ([DeployMarket.s.sol](../contracts/script/DeployMarket.s.sol), [UpgradeMarket.s.sol](../contracts/script/UpgradeMarket.s.sol))
 
 `Market`(로직) → `TransparentUpgradeableProxy`(데이터 보관, 코드는 로직에 위임). 화면은 항상 **프록시 주소**를 씁니다. 4단계에서 마루의 `deployPclProxy`로 바꾸면 PCL 컨트랙트 정책(예: 실명 확인 필수)을 붙일 수 있습니다. 환경 변수 `ARBITER`(기본 배포자), `CONFIRM_PERIOD`(기본 Anvil 1일, 공개 테스트넷 10분)로 설정합니다.
+
+프록시 덕분에 **이미 배포한 컨트랙트에 기능을 더할 수 있습니다.** `updateListing`을 추가할 때 새로 배포하지 않고, 업그레이드 스크립트가 새 로직을 배포한 뒤 `ProxyAdmin.upgradeAndCall`로 프록시가 가리키는 로직 주소만 바꿨습니다. 판매글·거래·보관 중인 돈은 프록시에 있으므로 그대로 남습니다. 업그레이드 권한은 배포 지갑(ProxyAdmin의 주인)에만 있고, 새 버전에서 저장 변수의 순서를 바꾸면 데이터가 깨지므로 변수는 맨 뒤(`__gap` 자리)에만 추가합니다.
 
 ### v1 기록: Escrow + MockUSD
 
@@ -200,9 +205,10 @@ escrow-DApp/
 ### 목록과 새로고침
 
 - 판매글 피드: `nextListingId`로 개수를 알고 1번부터 `getListing`을 multicall로 한꺼번에 읽습니다. 글이 많아지면 서버 인덱서가 대신합니다.
+- 제목 검색: 블록체인에는 검색 기능이 없어서, 읽어 온 판매글을 브라우저에서 거릅니다([`searchByTitle`](../web/src/features/listings/searchByTitle.ts)). 띄어쓰기로 나눈 단어가 제목에 모두 들어 있으면 보여 줍니다. 설명은 검색하지 않습니다.
 - 내 거래: `getDealIdsByBuyer/Seller` → `getDeal` → `getListing`(물건 제목·사진) 순서로 읽습니다.
 - 새 블록이 생길 때마다(`useBlockNumber({ watch: true })`) 잔고·목록·거래 내역을 다시 읽습니다. 다른 계정에서 보낸 트랜잭션 결과도 자동으로 반영됩니다.
-- 화면은 주소의 `#` 뒤로 바뀝니다(`#/`, `#/sell`, `#/my`, `#/wallet`, `#/listing/5`, `#/deal/3`). 새로고침·뒤로 가기가 그대로 되고, 상세 화면에서 MetaMask 계정을 바꾸면 역할과 버튼이 새 계정 기준으로 다시 계산됩니다.
+- 화면은 주소의 `#` 뒤로 바뀝니다(`#/`, `#/sell`, `#/my`, `#/wallet`, `#/listing/5`, `#/listing/5/edit`, `#/deal/3`). 새로고침·뒤로 가기가 그대로 되고, 상세 화면에서 MetaMask 계정을 바꾸면 역할과 버튼이 새 계정 기준으로 다시 계산됩니다.
 
 ### 거래 내역 — [`DealTimeline`](../web/src/features/deal-detail/DealTimeline.tsx)
 
@@ -212,7 +218,7 @@ escrow-DApp/
 
 | 화면 | 누가 | 상태 | 보이는 버튼 |
 |---|---|---|---|
-| 판매글 | 판매자 | 판매중 | 판매 취소 |
+| 판매글 | 판매자 | 판매중 | 수정, 판매 취소 |
 | 판매글 | 다른 사람 | 판매중 | 안전결제로 구매 |
 | 판매글 | 누구든 | 예약중·거래완료 | 연결된 거래 보기 |
 | 거래 | 구매자 | 보관 중 | 구매확정, 분쟁 신청 |
@@ -238,11 +244,11 @@ escrow-DApp/
 
 ## 5. 테스트
 
-`cd contracts && forge test` — 74개 (Market 33 + v1 41).
+`cd contracts && forge test` — 81개 (Market 40 + v1 41).
 
 | 파일 | 검사 내용 |
 |---|---|
-| [Market.t.sol](../contracts/test/Market.t.sol) | 프록시 뒤에서 실행. 초기화(두 번·로직 직접 호출 차단), 판매글 규칙(가격 0·빈 제목·글자 수), 판매 취소 권한·상태, 결제(정확한 금액만, 본인 구매 금지, 예약중 재구매 금지), 결말 3가지, 기한 경계값, 재처리 금지, 분쟁·중재 권한, **송금 실패 시 분쟁으로 회수**, **재진입 공격 차단**, 관리자 설정 |
+| [Market.t.sol](../contracts/test/Market.t.sol) | 프록시 뒤에서 실행. 초기화(두 번·로직 직접 호출 차단), 판매글 규칙(가격 0·빈 제목·글자 수), 판매글 수정(권한·판매중만·입력 규칙·수정 후 옛 가격 결제 실패), 판매 취소 권한·상태, 결제(정확한 금액만, 본인 구매 금지, 예약중 재구매 금지), 결말 3가지, 기한 경계값, 재처리 금지, 분쟁·중재 권한, **송금 실패 시 분쟁으로 회수**, **재진입 공격 차단**, 관리자 설정, **업그레이드 후 데이터 유지**·권한 없는 업그레이드 차단 |
 | [MockUSD.t.sol](../contracts/test/MockUSD.t.sol) | 이름·심볼·소수점, faucet 지급·이벤트·반복 호출, permit 도메인 |
 | [Escrow.t.sol](../contracts/test/Escrow.t.sol) | 정상 흐름(생성, 결말 3가지, 마감 후 구매확정, 여러 거래 독립), 입력 규칙 위반, 권한 위반, 시간 경계값, 끝난 거래 재처리, 없는 거래, **퍼즈**(무작위 금액 256회 — 돈이 새거나 생기지 않음), **재진입 공격**(악성 토큰이 이중 지급 시도 → `nonReentrant`가 차단) |
 | [EscrowPermit.t.sol](../contracts/test/EscrowPermit.t.sol) | permit 정상, front-running 생존, 다른 키로 서명, 남의 서명 제출, 만료, 금액 불일치, 재사용, permit은 맞지만 규칙 위반, 가스 비교 |

@@ -7,15 +7,15 @@ import type { Listing } from '../listings/useListings'
 import { useBuy } from './useBuy'
 import { useCancelListing } from './useCancelListing'
 
-type Props = { listing: Listing; onOpenDeal: (dealId: bigint) => void }
+type Props = { listing: Listing; onOpenDeal: (dealId: bigint) => void; onEdit: () => void }
 
 /**
  * 화면 아래 고정 바: [가격 | 버튼]. 누가 보느냐와 판매글 상태에 따라 버튼이 달라진다.
- *   판매자 + 판매중   → 판매 취소
+ *   판매자 + 판매중   → 수정, 판매 취소
  *   다른 사람 + 판매중 → 안전결제로 구매
  *   예약중·거래완료    → 연결된 거래 보기
  */
-export function ListingActions({ listing, onOpenDeal }: Props) {
+export function ListingActions({ listing, onOpenDeal, onEdit }: Props) {
   const { address } = useAccount()
   const { confirmPeriod } = useMarketConfig()
   const { tx: buyTx, buy } = useBuy(onOpenDeal)
@@ -36,9 +36,14 @@ export function ListingActions({ listing, onOpenDeal }: Props) {
     button = <button disabled>판매가 끝났어요</button>
   } else if (isSeller) {
     button = (
-      <button disabled={busy} onClick={() => cancel(listing.id)}>
-        판매 취소
-      </button>
+      <span className="buy-bar-buttons">
+        <button disabled={busy} onClick={() => cancel(listing.id)}>
+          판매 취소
+        </button>
+        <button className="primary" disabled={busy} onClick={onEdit}>
+          수정
+        </button>
+      </span>
     )
   } else {
     button = (

@@ -12,7 +12,7 @@
 
 ## 배포된 주소
 
-**v2 Market**: 아직 배포 전입니다. 아래 3번 명령으로 배포하면 `deployments/450815.json`에 기록됩니다.
+**v2 Market** (지금 웹이 쓰는 컨트랙트): 프록시 [`0xDb26653bd2e20C1F02b57377f89f0D184E4C9E3b`](https://explorer-testnet.maroo.io/address/0xDb26653bd2e20C1F02b57377f89f0D184E4C9E3b) · 배포 블록 `24622281`. 화면과 `cast`는 항상 이 프록시 주소를 씁니다.
 
 **v1 기록** (구매자가 판매자·금액을 입력하던 첫 버전):
 
@@ -56,6 +56,18 @@ forge script script/DeployMarket.s.sol --rpc-url maroo --account dev --broadcast
 - v2 예상: 로직 + 프록시 + 프록시 관리자 3개, 약 428만 가스 → 가스 가격 9,000 gwei 기준 **약 39 tOKRW** (지갑에 약 56 tOKRW 필요). v1은 약 32.6 tOKRW였습니다.
 - 배포 지갑이 관리자이자 **중재자**가 됩니다. 구매확정 기한은 기본 10분입니다(시연에서 기다릴 수 있게). 바꾸려면 앞에 `CONFIRM_PERIOD=초 ARBITER=주소`를 붙입니다.
 - 끝나면 `deployments/450815.json`에 Market(프록시) 주소와 배포 블록이 기록됩니다.
+
+## 3-1. 새 기능을 넣었을 때: 업그레이드
+
+컨트랙트를 고친 뒤(예: 판매글 수정 기능 추가) 다시 배포하지 않고 **업그레이드**합니다. 주소와 기존 판매글·거래가 그대로 남습니다. 배포한 지갑만 할 수 있습니다.
+
+```bash
+cd contracts
+forge script script/UpgradeMarket.s.sol --rpc-url maroo --account dev --broadcast --with-gas-price 10000gwei
+```
+
+- 비용: 새 로직 배포 약 339만 가스 → **약 31 tOKRW** (지갑에 약 45 tOKRW 필요)
+- 끝나면 `deployments/450815.json`의 `MarketLogic`만 새 주소로 바뀝니다. 웹은 프록시 주소를 쓰므로 `npm run sync`만 다시 하면 됩니다(ABI에 새 함수 반영).
 
 ## 4. 웹 화면 연결
 

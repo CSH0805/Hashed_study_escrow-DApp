@@ -10,7 +10,7 @@
 
 | 버전 | 네트워크 | 주소 |
 |---|---|---|
-| v2 Market | 마루 테스트넷 | 아직 배포 전 (배포 명령은 [docs/MAROO.md](docs/MAROO.md)) |
+| v2 Market | 마루 테스트넷 | [`0xDb26…9E3b`](https://explorer-testnet.maroo.io/address/0xDb26653bd2e20C1F02b57377f89f0D184E4C9E3b) (프록시) |
 | v1 Escrow | Sepolia | [`0xe535…f65d`](https://sepolia.etherscan.io/address/0xe535341775C425Bac0D400B6b2de17d64D39f65d) · MockUSD [`0xe7E1…e144`](https://sepolia.etherscan.io/address/0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144) |
 | v1 Escrow | 마루 테스트넷 | [`0xe535…f65d`](https://explorer-testnet.maroo.io/address/0xe535341775C425Bac0D400B6b2de17d64D39f65d) · MockUSD [`0xe7E1…e144`](https://explorer-testnet.maroo.io/address/0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144) |
 
@@ -60,9 +60,9 @@ v1은 구매자가 판매자·금액을 직접 입력하던 첫 버전이고, v2
 
 | 탭 · 화면 | 설명 |
 |---|---|
-| 홈 | 판매글 피드 (판매중만 / 전체), 오른쪽 아래 "+ 글쓰기" |
+| 홈 | 판매글 피드, **제목 검색**, 판매중만 / 전체, 오른쪽 아래 "+ 글쓰기" |
 | 판매하기 | 사진 링크·제목·가격·설명을 입력해 판매글 등록 |
-| 판매글 상세 | 사진·판매자·설명, 아래 고정 바의 [가격 \| 안전결제로 구매]. 내 글이면 "판매 취소" |
+| 판매글 상세 | 사진·판매자·설명, 아래 고정 바의 [가격 \| 안전결제로 구매]. 내 글이면 "수정"·"판매 취소" (결제 전까지만) |
 | 내 거래 | 구매내역 / 판매내역 / 내 판매글 |
 | 거래 상세 | 내 역할과 상태에 맞는 버튼만 (구매확정 / 거래 취소 / 받아 가기 / 분쟁 신청 / 중재자 결정), 거래 내역(블록·서명자·가스비) |
 | 내 지갑 | 체인 코인 잔고(마루는 tOKRW), faucet 안내 |

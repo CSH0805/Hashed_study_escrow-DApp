@@ -1,6 +1,7 @@
-import { useRoute } from './app/router'
+import { isTab, useRoute } from './app/router'
 import { NOT_DEPLOYED } from './config/network'
 import { DealDetailScreen } from './features/deal-detail/DealDetailScreen'
+import { EditListingScreen } from './features/edit-listing/EditListingScreen'
 import { ListingDetailScreen } from './features/listing-detail/ListingDetailScreen'
 import { FeedScreen } from './features/listings/FeedScreen'
 import { MyScreen } from './features/my-deals/MyScreen'
@@ -26,22 +27,25 @@ export default function App() {
 
   const openListing = (id: bigint) => go({ name: 'listing', id })
   const openDeal = (id: bigint) => go({ name: 'deal', id })
-  const isDetail = route.name === 'listing' || route.name === 'deal'
+  const isDetail = !isTab(route)
 
   return (
     <div className={isDetail ? 'app no-tabbar' : 'app'}>
       <AppBar />
       {/* key: 화면이 바뀔 때마다 새로 그려서 들어오는 효과가 매번 나오게 */}
-      <main className="screen-body" key={isDetail ? `${route.name}-${route.id}` : route.name}>
+      <main className="screen-body" key={isTab(route) ? route.name : `${route.name}-${route.id}`}>
         {route.name === 'home' && <FeedScreen onOpen={openListing} onSell={() => go({ name: 'sell' })} />}
         {route.name === 'sell' && <SellScreen onCreated={openListing} />}
         {route.name === 'my' && <MyScreen onOpenDeal={openDeal} onOpenListing={openListing} />}
         {route.name === 'wallet' && <WalletScreen blockNumber={blockNumber} />}
-        {route.name === 'listing' && <ListingDetailScreen id={route.id} onBack={back} onOpenDeal={openDeal} />}
+        {route.name === 'listing' && (
+          <ListingDetailScreen id={route.id} onBack={back} onOpenDeal={openDeal} onEdit={() => go({ name: 'edit', id: route.id })} />
+        )}
+        {route.name === 'edit' && <EditListingScreen id={route.id} onBack={back} onDone={back} />}
         {route.name === 'deal' && <DealDetailScreen id={route.id} onBack={back} onOpenListing={openListing} />}
       </main>
       {/* 상세 화면에서는 탭 바를 숨긴다 (앱에서 상세로 들어가면 아래 탭이 사라지는 것처럼) */}
-      {!isDetail && <TabBar active={route.name} onSelect={(name) => go({ name })} />}
+      {isTab(route) && <TabBar active={route.name} onSelect={(name) => go({ name })} />}
     </div>
   )
 }

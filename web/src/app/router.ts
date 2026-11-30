@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
  *   #/my           → 내 거래 (구매 · 판매 · 내 판매글)
  *   #/wallet       → 내 지갑
  *   #/listing/5    → 판매글 #5 상세
+ *   #/listing/5/edit → 판매글 #5 수정 (판매자만)
  *   #/deal/3       → 거래 #3 상세
  *
  * 왜 #을 쓰나? 서버 설정 없이도 새로고침·뒤로 가기가 그대로 동작해서, 정적 호스팅(Vercel 등)에 올려도 안전하다.
@@ -14,10 +15,17 @@ import { useEffect, useState } from 'react'
  */
 export type TabName = 'home' | 'sell' | 'my' | 'wallet'
 
-export type Route = { name: TabName } | { name: 'listing'; id: bigint } | { name: 'deal'; id: bigint }
+export type Route = { name: TabName } | { name: 'listing' | 'edit' | 'deal'; id: bigint }
+
+const TAB_NAMES: readonly string[] = ['home', 'sell', 'my', 'wallet']
+
+/** 아래 탭 바에 있는 화면인지 (상세·수정 화면이 아닌지) */
+export const isTab = (r: Route): r is { name: TabName } => TAB_NAMES.includes(r.name)
 
 function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
+  const edit = path.match(/^listing\/(\d+)\/edit$/)
+  if (edit) return { name: 'edit', id: BigInt(edit[1]) }
   const detail = path.match(/^(listing|deal)\/(\d+)$/)
   if (detail) return { name: detail[1] as 'listing' | 'deal', id: BigInt(detail[2]) }
   if (path === 'sell' || path === 'my' || path === 'wallet') return { name: path }
@@ -28,6 +36,8 @@ export function toHash(route: Route): string {
   switch (route.name) {
     case 'home':
       return '#/'
+    case 'edit':
+      return `#/listing/${route.id}/edit`
     case 'listing':
     case 'deal':
       return `#/${route.name}/${route.id}`

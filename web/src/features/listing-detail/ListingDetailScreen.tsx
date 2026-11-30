@@ -9,7 +9,9 @@ import { ListingActions } from './ListingActions'
 import { useListing } from './useListing'
 
 /** 판매글 상세: 사진 → 판매자 → 제목·설명 → 아래 고정 [가격 | 구매] 바 */
-export function ListingDetailScreen({ id, onBack, onOpenDeal }: { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => void }) {
+type Props = { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => void; onEdit: () => void }
+
+export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
   const { listing, error } = useListing(id)
   const { now } = useChainNow()
 
@@ -41,7 +43,7 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal }: { id: bigint; on
             {formatAgo(listing.createdAt, now)} · <Tag kind="read" text="체인에 저장된 판매글" />
           </p>
           {listing.description && <p className="detail-desc">{listing.description}</p>}
-          <ListingActions listing={listing} onOpenDeal={onOpenDeal} />
+          <ListingActions listing={listing} onOpenDeal={onOpenDeal} onEdit={onEdit} />
         </>
       )}
     </section>

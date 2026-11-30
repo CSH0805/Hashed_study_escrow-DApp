@@ -8,6 +8,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// @notice 당근처럼 "판매자가 올리고 → 구매자가 고르고 → 돈은 컨트랙트가 맡는" 흐름.
 ///
 ///   1) 판매자: createListing(제목, 설명, 사진 링크, 가격)        판매글 등록
+///      판매자: updateListing / cancelListing                     판매중일 때만 수정·취소
 ///   2) 구매자: buy(판매글 번호) + 정확히 그 가격만큼 코인 전송    → 거래(Deal) 생성, 돈은 컨트랙트 보관
 ///   3) 구매자: release        → 판매자에게 지급 (구매확정)
 ///      판매자: refund         → 구매자에게 환불 (거래 취소)
@@ -85,6 +86,7 @@ contract Market is Initializable, ReentrancyGuard {
     // ───────────── 이벤트 ─────────────
 
     event ListingCreated(uint256 indexed id, address indexed seller, uint256 price, string title);
+    event ListingUpdated(uint256 indexed id, uint256 price, string title);
     event ListingCancelled(uint256 indexed id);
     event DealCreated(
         uint256 indexed id,
@@ -148,11 +150,7 @@ contract Market is Initializable, ReentrancyGuard {
         external
         returns (uint256 id)
     {
-        if (price == 0) revert ZeroPrice();
-        if (bytes(title).length == 0) revert EmptyTitle();
-        if (bytes(title).length > MAX_TITLE_BYTES) revert TooLong("title");
-        if (bytes(description).length > MAX_DESCRIPTION_BYTES) revert TooLong("description");
-        if (bytes(imageURI).length > MAX_IMAGE_URI_BYTES) revert TooLong("imageURI");
+        _validateListing(title, description, imageURI, price);
 
         id = nextListingId++;
         _listings[id] = Listing({
@@ -168,6 +166,28 @@ contract Market is Initializable, ReentrancyGuard {
         });
         _listingIdsBySeller[msg.sender].push(id);
         emit ListingCreated(id, msg.sender, price, title);
+    }
+
+    /// [쓰기] 판매글 수정 (판매자만, 판매중일 때만).
+    /// 누군가 결제한 뒤(예약중)에는 가격이 바뀌면 안 되므로 막는다.
+    /// 구매자가 결제하는 순간 판매자가 가격을 바꿔도, buy는 msg.value == price를 검사하므로 옛 가격으로는 실패한다.
+    function updateListing(
+        uint256 id,
+        string calldata title,
+        string calldata description,
+        string calldata imageURI,
+        uint256 price
+    ) external {
+        Listing storage l = _getListing(id);
+        if (l.seller != msg.sender) revert NotSeller();
+        if (l.status != ListingStatus.Active) revert ListingNotActive(id);
+        _validateListing(title, description, imageURI, price);
+
+        l.title = title;
+        l.description = description;
+        l.imageURI = imageURI;
+        l.price = price;
+        emit ListingUpdated(id, price, title);
     }
 
     /// [쓰기] 판매 취소. 아직 아무도 결제하지 않은 판매중 글만 내릴 수 있다.
@@ -308,6 +328,20 @@ contract Market is Initializable, ReentrancyGuard {
     }
 
     // ───────────── 내부 도우미 ─────────────
+
+    /// 판매글 입력 규칙 (등록·수정 공통)
+    function _validateListing(
+        string calldata title,
+        string calldata description,
+        string calldata imageURI,
+        uint256 price
+    ) private pure {
+        if (price == 0) revert ZeroPrice();
+        if (bytes(title).length == 0) revert EmptyTitle();
+        if (bytes(title).length > MAX_TITLE_BYTES) revert TooLong("title");
+        if (bytes(description).length > MAX_DESCRIPTION_BYTES) revert TooLong("description");
+        if (bytes(imageURI).length > MAX_IMAGE_URI_BYTES) revert TooLong("imageURI");
+    }
 
     function _getListing(uint256 id) private view returns (Listing storage l) {
         l = _listings[id];

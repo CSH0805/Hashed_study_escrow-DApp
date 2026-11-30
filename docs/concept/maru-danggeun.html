@@ -207,9 +207,9 @@ td:first-child { font-weight: 700; white-space: nowrap; }
     <h2>앱 대신 "앱처럼 보이는 웹"</h2>
     <p class="lede" style="font-size:15px">스토어에 올리는 모바일 앱은 만들지 않기로 했습니다. 지갑 연결과 서명은 웹에서 그대로 되고, 휴대폰 폭 레이아웃과 탭 이동, 홈 화면 추가만으로 사용 경험은 앱과 거의 같기 때문입니다. 링크 하나로 리뷰어가 바로 써 볼 수 있다는 장점도 있습니다.</p>
     <div class="screens" role="list" aria-label="웹 화면">
-      <div class="screen" role="listitem"><span class="bar">#/</span><b>🏠 홈</b><ul><li>판매글 피드</li><li>판매중만 / 전체</li><li>+ 글쓰기 버튼</li></ul></div>
+      <div class="screen" role="listitem"><span class="bar">#/</span><b>🏠 홈</b><ul><li>판매글 피드 · 제목 검색</li><li>판매중만 / 전체</li><li>+ 글쓰기 버튼</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/sell</span><b>✏️ 판매하기</b><ul><li>사진 링크·제목</li><li>가격·설명</li><li>판매글 올리기</li></ul></div>
-      <div class="screen" role="listitem"><span class="bar">#/listing/5</span><b>← 판매글 상세</b><ul><li>사진·판매자·설명</li><li>[가격 | 안전결제로 구매]</li><li>내 글이면 판매 취소</li></ul></div>
+      <div class="screen" role="listitem"><span class="bar">#/listing/5</span><b>← 판매글 상세</b><ul><li>사진·판매자·설명</li><li>[가격 | 안전결제로 구매]</li><li>내 글이면 수정 · 판매 취소</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/my</span><b>📋 내 거래</b><ul><li>구매내역 · 판매내역</li><li>내 판매글</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/deal/3</span><b>← 거래 상세</b><ul><li>구매확정·취소·받아 가기</li><li>분쟁 신청 · 중재자 결정</li><li>거래 내역 타임라인</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/wallet</span><b>👛 내 지갑</b><ul><li>tOKRW 잔고</li><li>faucet 안내</li></ul></div>
@@ -529,6 +529,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <div class="phase done"><span class="tag">1단계 완료</span><div><h3>마루 문서 확인</h3><p>KYC는 카카오 본인 확인·1인 1지갑, 미확인 주소 한도(1회 200만 · 하루 1,000만 OKRW), EAS_POLICY 형태, PCL 프록시는 initialize 방식 필요.</p></div></div>
       <div class="phase done"><span class="tag">2단계 완료</span><div><h3>마루 테스트넷에 그대로 배포</h3><p>지금 컨트랙트를 마루에 배포(약 32.6 tOKRW), <code>npm run dev:maroo</code>로 같은 화면 연결. Solidity 0.8.30 결과물도 그대로 동작.</p></div></div>
       <div class="phase done"><span class="tag">3단계 완료</span><div><h3>Market: 판매글 + 안전결제</h3><p>판매자가 판매글(가격)을 올리고 구매자가 골라 결제하는 구조로 변경. 체인 기본 코인 결제(<code>payable</code>, approve 없음), 프록시용 <code>initialize</code>, 분쟁·중재자. 테스트 33개, 화면은 홈 피드·판매하기·판매글 상세·내 거래로 재구성. 마루 재배포는 직접 실행 필요.</p></div></div>
+      <div class="phase done"><span class="tag">3-1 완료</span><div><h3>판매글 수정 · 제목 검색</h3><p>판매중일 때만 판매자가 수정(<code>updateListing</code>), 홈에서 제목으로 검색. 새로 배포하지 않고 프록시 <b>업그레이드</b>로 기능 추가 — 기존 판매글은 그대로. 마루 업그레이드는 직접 실행 필요.</p></div></div>
       <div class="phase"><span class="tag">4단계</span><div><h3>실명 확인 강제</h3><p>PCL 프록시로 배포하고 EAS_POLICY 연결. 먼저 테스트 스키마로 흐름 확인 (정책을 못 붙이면 Escrow 안에서 직접 검사).</p></div></div>
       <div class="phase"><span class="tag">5단계</span><div><h3>실제 KYC + 실명 화면</h3><p>구매자·판매자 두 사람이 카카오로 KYC → 공식 스키마로 전환. "본인 확인 완료" 배지, 미확인 사용자 KYC 안내, PCL 오류 한국어 안내.</p></div></div>
       <div class="phase"><span class="tag">6단계</span><div><h3>당근 기능: 판매글 · 채팅 (Node.js 서버)</h3><p><code>server/</code>에 Node + TypeScript API · 채팅 · 인덱서, PostgreSQL. 지갑 서명 로그인(SIWE). 인덱서가 거래 상태를 판매글에 반영.</p></div></div>
