@@ -85,5 +85,13 @@ export const NOT_DEPLOYED = !deployment
 const ZERO = '0x0000000000000000000000000000000000000000' as const
 /** Market(판매글 + 안전결제) 프록시 주소. 화면은 항상 프록시 주소로 호출한다 */
 export const MARKET_ADDRESS = deployment?.Market ?? ZERO
+/**
+ * 실명 확인(KYC) 정책. 마루 PCL 프록시로 배포했을 때만 있다.
+ *   KYC_SCHEMA: 이 스키마의 EAS 증명이 있는 지갑만 판매글 올리기·결제 가능 (체인이 검사)
+ *   KYC_MODE:   test = 우리가 만든 테스트 스키마(테스트 발급자), official = 마루 공식 KYC(카카오 본인 확인)
+ */
+export const KYC_SCHEMA = deployment?.kycSchema
+export const KYC_MODE = deployment?.kycMode
+
 /** 컨트랙트를 배포한 블록. 이벤트 로그를 이 블록부터 찾는다. (공개 체인은 블록 0부터 훑으면 너무 많아서 거부됨) */
 export const DEPLOY_BLOCK = deployment?.startBlock ?? 0n

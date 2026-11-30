@@ -37,7 +37,11 @@ const CONTRACT_ERRORS: Record<string, string> = {
   NotArbiter: '중재자만 할 수 있어요.',
   ReentrancyGuardReentrantCall: '재진입 호출이 차단됐어요.',
   // 마루 PCL (체인의 규제 레이어)
-  EasNoAttestationReceived: '실명 확인(KYC) 증명이 없는 지갑이에요. kyc-testnet.maroo.io에서 본인 확인을 먼저 해 주세요.',
+  EasAttestationRequired: '실명 확인(KYC) 증명이 필요한 거래예요. 내 지갑 탭에서 확인 방법을 봐 주세요.',
+  EasAttestationLookupFailed: '실명 확인 증명을 조회하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  Unauthorized: '권한이 없는 요청이에요.',
+  InAddressList: '차단 목록에 있는 지갑이라 거래할 수 없어요.',
+  EasNoAttestationReceived: '실명 확인(KYC) 증명이 없는 지갑이에요. 내 지갑 탭에서 확인 방법을 봐 주세요.',
   EasAttestationRevoked: '실명 확인 증명이 취소됐어요. 다시 본인 확인을 해 주세요.',
   EasAttestationExpired: '실명 확인 증명이 만료됐어요. 다시 본인 확인을 해 주세요.',
   ExceededPeriodicVolume: '오늘 보낼 수 있는 한도를 넘었어요. (실명 미확인 지갑은 하루 1,000만 OKRW)',

@@ -69,6 +69,35 @@ forge script script/UpgradeMarket.s.sol --rpc-url maroo --account dev --broadcas
 - 비용: 새 로직 배포 약 339만 가스 → **약 31 tOKRW** (지갑에 약 45 tOKRW 필요)
 - 끝나면 `deployments/450815.json`의 `MarketLogic`만 새 주소로 바뀝니다. 웹은 프록시 주소를 쓰므로 `npm run sync`만 다시 하면 됩니다(ABI에 새 함수 반영).
 
+## 3-2. 실명 확인 강제: PCL 프록시 + EAS 정책 (4단계)
+
+마루의 규제 레이어(PCL)에 "이 컨트랙트의 판매글 올리기·결제는 **실명 확인 증명(EAS)이 있는 지갑만**"이라는 정책을 붙입니다. 화면이 막는 게 아니라 **체인이 막습니다.**
+
+PCL 정책은 마루의 PCL 프록시(`deployPclProxy`)로 배포한 컨트랙트에만 붙으므로, Market을 PCL 프록시로 **새로 배포**합니다(새 주소, 판매글은 처음부터). 로직은 지금 것을 그대로 씁니다. PCL·EAS는 체인 내장 기능(precompile)이라 `forge script`로는 미리 실행해 볼 수 없어서 `cast`로 만든 셸 스크립트를 씁니다.
+
+```bash
+cd contracts
+bash script/maroo/deploy-pcl-market.sh                       # ① PCL 프록시 배포 ② 테스트 KYC 스키마 등록 ③ 정책 연결
+bash script/maroo/attest-test-kyc.sh <구매자 주소> <판매자 주소>   # 테스트 증명 발급 (테스트 발급자 = 배포 지갑)
+```
+
+- 키스토어 비밀번호는 시작할 때 한 번만 묻습니다(끝나면 지워지는 임시 파일에 보관).
+- 비용(가스 9,000 gwei 기준): PCL 프록시 약 130만 가스(≈12 tOKRW), 스키마 등록·정책 연결 각 수 tOKRW, 증명 1개당 약 4 tOKRW
+- 정책이 걸리는 함수: `createListing`, `buy`. 구매확정·환불·분쟁은 이미 거래 당사자라 막지 않습니다.
+
+**스키마 두 가지**
+
+| | 테스트 스키마 (지금) | 마루 공식 KYC 스키마 (5단계) |
+|---|---|---|
+| UID | `0xbb63…777a` (`bool testKycVerified, string note`) | `0x3e44…527d` (`bytes32 kakaoIdHash, uint8 version`) |
+| 증명 발급 | `attest-test-kyc.sh` (배포 지갑이 테스트 발급자) | [kyc-testnet.maroo.io](https://kyc-testnet.maroo.io) 카카오 본인 확인 |
+| 의미 | 흐름 확인용. **실제 실명 확인 아님** | 실제 본인 확인 |
+| 바꾸기 | `bash script/maroo/set-kyc-schema.sh test` | `bash script/maroo/set-kyc-schema.sh official` |
+
+공식 스키마는 마루 전역 정책에도 쓰입니다. 이 증명이 없는 지갑은 1회 200만, 하루 1,000만 OKRW로 제한됩니다(전역 정책을 체인에서 직접 읽어 확인).
+
+> ⚠️ 확인한 점: 공식 KYC 스키마에 **아무 지갑이나 증명을 쓸 수 있는 것처럼 보입니다**(시뮬레이션만 해 봤고 실제로 쓰지는 않았습니다). EAS_POLICY는 "누가 발급했는지"를 검사하지 않는다고 문서에 적혀 있어, 테스트넷에서는 실명 확인을 우회할 수 있을 수 있습니다. 우리는 공식 스키마에 직접 쓰지 않습니다. 마루 팀에 알릴 만한 내용입니다.
+
 ## 4. 웹 화면 연결
 
 ```bash
@@ -76,6 +105,8 @@ cd web
 npm run sync        # 450815.json 주소를 화면 코드로 복사
 npm run dev:maroo   # http://localhost:5173
 ```
+
+PCL 배포 후에는 화면에 **본인 확인 배지**(판매자 프로필, 내 지갑)가 보이고, 실명 확인이 안 된 지갑은 판매글 올리기·결제 버튼이 꺼지며 안내가 나옵니다. 그래도 직접 호출하면 체인이 `EasNoAttestationReceived`로 막습니다.
 
 화면에서 "지갑 연결" → 네트워크가 다르면 "마루 테스트넷로 전환"을 누릅니다. 물건값과 수수료 모두 tOKRW로 표시되고, tx 해시를 누르면 마루 탐색기로 이동합니다.
 

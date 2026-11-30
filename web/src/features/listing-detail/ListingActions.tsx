@@ -2,6 +2,8 @@ import { useAccount } from 'wagmi'
 import { LISTING, sameAddress } from '../../shared/lib/dealStatus'
 import { formatCoin, formatDuration } from '../../shared/lib/format'
 import { useMarketConfig } from '../../shared/hooks/useMarketConfig'
+import { useKycStatus } from '../../shared/hooks/useKycStatus'
+import { KycNotice } from '../../shared/ui/KycNotice'
 import { TxStatus } from '../../shared/ui/TxStatus'
 import type { Listing } from '../listings/useListings'
 import { useBuy } from './useBuy'
@@ -21,6 +23,7 @@ export function ListingActions({ listing, onOpenDeal, onEdit }: Props) {
   const { tx: buyTx, buy } = useBuy(onOpenDeal)
   const { tx: cancelTx, cancel } = useCancelListing()
 
+  const kyc = useKycStatus(address)
   const isSeller = sameAddress(address, listing.seller)
   const active = listing.status === LISTING.Active
   const busy = buyTx.busy || cancelTx.busy
@@ -47,7 +50,7 @@ export function ListingActions({ listing, onOpenDeal, onEdit }: Props) {
     )
   } else {
     button = (
-      <button className="primary" disabled={!address || busy} onClick={() => buy(listing.id, listing.price)}>
+      <button className="primary" disabled={!address || busy || (kyc.required && !kyc.verified)} onClick={() => buy(listing.id, listing.price)}>
         {address ? '안전결제로 구매' : '지갑을 연결해 주세요'}
       </button>
     )
@@ -61,6 +64,7 @@ export function ListingActions({ listing, onOpenDeal, onEdit }: Props) {
           {confirmPeriod !== undefined && ` ${formatDuration(Number(confirmPeriod))} 안에 확정하지 않으면 판매자가 받아 갈 수 있어요.`}
         </p>
       )}
+      {active && !isSeller && address && <KycNotice status={kyc} action="결제할" />}
       <TxStatus state={buyTx.state} />
       <TxStatus state={cancelTx.state} />
       <div className="buy-bar">

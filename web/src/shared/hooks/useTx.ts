@@ -5,6 +5,7 @@ import { simulateContract, switchChain, waitForTransactionReceipt, writeContract
 import type { Abi, Address, Hash, TransactionReceipt } from 'viem'
 import { EXPLORER_NAME, IS_LOCAL, NETWORK_NAME, TARGET_CHAIN } from '../../config/network'
 import { toKoreanError } from '../lib/errors'
+import { pclErrorAbi } from '../lib/marooAbi'
 
 /**
  * 트랜잭션(쓰기) 한 번의 진행 상태.
@@ -69,7 +70,8 @@ export function useTx() {
       setState({ phase: 'simulating' })
       const { request } = await simulateContract(config, {
         ...req,
-        abi: req.abi,
+        // 마루 PCL이 막으면 PCL 오류가 돌아온다 → 이름으로 해석할 수 있게 PCL 오류 ABI를 합친다
+        abi: [...req.abi, ...pclErrorAbi],
         account,
         chainId: TARGET_CHAIN.id,
       })

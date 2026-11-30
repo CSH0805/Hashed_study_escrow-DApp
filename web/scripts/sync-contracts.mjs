@@ -50,13 +50,23 @@ if (deployments.length === 0) {
 }
 
 const entries = deployments
-  .map((d) => `  ${d.chainId}: { Market: '${d.Market}', startBlock: ${d.startBlock ?? 0}n },`)
+  .map((d) => {
+    // 마루 PCL 배포면 실명 확인 스키마도 함께 (kycMode: test = 우리 테스트 스키마, official = 마루 공식 KYC)
+    const kyc = d.kycSchema ? `, kycSchema: '${d.kycSchema}', kycMode: '${d.kycMode}'` : ''
+    return `  ${d.chainId}: { Market: '${d.Market}', startBlock: ${d.startBlock ?? 0}n${kyc} },`
+  })
   .join('\n')
 
 const code = `// ⚠️ 자동 생성 파일입니다. 직접 고치지 말고 \`npm run sync\` 로 다시 만드세요.
 // 출처: contracts/out/Market.sol/Market.json (ABI), contracts/deployments/<chainId>.json (주소)
 
-type Deployment = { Market: \`0x\${string}\`; startBlock: bigint }
+type Deployment = {
+  Market: \`0x\${string}\`
+  startBlock: bigint
+  /** 이 스키마의 EAS 증명이 있어야 판매글 올리기·결제가 된다 (마루 PCL 정책). 없으면 실명 확인 없음 */
+  kycSchema?: \`0x\${string}\`
+  kycMode?: 'test' | 'official'
+}
 
 /** chainId → Market(프록시) 주소. 어느 체인을 쓸지는 src/config/network.ts 가 정한다. */
 export const DEPLOYMENTS: Partial<Record<number, Deployment>> = {
@@ -69,5 +79,5 @@ export const marketAbi = ${JSON.stringify(abiOf('Market'), null, 2)} as const
 writeFileSync(outFile, code)
 console.log(`✅ ${outFile} 생성 완료`)
 for (const d of deployments) {
-  console.log(`   [chainId ${d.chainId}] Market ${d.Market} · 배포 블록 ${d.startBlock ?? 0}`)
+  console.log(`   [chainId ${d.chainId}] Market ${d.Market} · 배포 블록 ${d.startBlock ?? 0}${d.kycSchema ? ` · 실명 확인 ${d.kycMode}` : ''}`)
 }

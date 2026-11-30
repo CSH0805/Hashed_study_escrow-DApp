@@ -1,3 +1,6 @@
+import { useAccount } from 'wagmi'
+import { useKycStatus } from '../../shared/hooks/useKycStatus'
+import { KycNotice } from '../../shared/ui/KycNotice'
 import { Tag } from '../../shared/ui/Tag'
 import { TxStatus } from '../../shared/ui/TxStatus'
 import { ListingFormFields } from './ListingFormFields'
@@ -8,6 +11,9 @@ import { useListingForm } from './useListingForm'
 export function SellScreen({ onCreated }: { onCreated: (id: bigint) => void }) {
   const form = useListingForm()
   const { tx, submit } = useCreateListing(form, onCreated)
+  const { address } = useAccount()
+  const kyc = useKycStatus(address)
+  const blocked = kyc.required && !kyc.verified
 
   return (
     <section className="card">
@@ -20,8 +26,9 @@ export function SellScreen({ onCreated }: { onCreated: (id: bigint) => void }) {
 
       <ListingFormFields form={form} disabled={tx.busy} />
       {form.problem && <p className="warn small">⚠️ {form.problem}</p>}
+      <KycNotice status={kyc} action="판매글을 올릴" />
 
-      <button className="primary block" disabled={!!form.problem || tx.busy} onClick={submit}>
+      <button className="primary block" disabled={!!form.problem || blocked || tx.busy} onClick={submit}>
         판매글 올리기
       </button>
       <TxStatus state={tx.state} />

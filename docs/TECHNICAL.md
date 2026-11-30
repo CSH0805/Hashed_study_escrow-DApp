@@ -156,6 +156,14 @@ escrow-DApp/
 
 프록시 덕분에 **이미 배포한 컨트랙트에 기능을 더할 수 있습니다.** `updateListing`을 추가할 때 새로 배포하지 않고, 업그레이드 스크립트가 새 로직을 배포한 뒤 `ProxyAdmin.upgradeAndCall`로 프록시가 가리키는 로직 주소만 바꿨습니다. 판매글·거래·보관 중인 돈은 프록시에 있으므로 그대로 남습니다. 업그레이드 권한은 배포 지갑(ProxyAdmin의 주인)에만 있고, 새 버전에서 저장 변수의 순서를 바꾸면 데이터가 깨지므로 변수는 맨 뒤(`__gap` 자리)에만 추가합니다.
 
+### 마루 실명 확인: PCL 컨트랙트 정책 + EAS
+
+마루에서는 Market을 PCL 프록시(`IPcl.deployPclProxy`)로 배포하고, 컨트랙트 정책에 `EAS_POLICY(easContract, indexContract, schemaUid)`를 `createListing`·`buy` 선택자에 붙입니다([script/maroo/](../contracts/script/maroo)). 프록시가 호출 전후로 PCL의 `preCall`/`postCall`을 불러, 호출한 지갑(principal)에 그 스키마의 유효한 증명이 Indexer에 있는지 체인이 검사합니다. 없으면 `EasNoAttestationReceived`로 되돌려집니다. Market 코드는 바꾸지 않았습니다.
+
+- 정책은 PCL 컨트랙트 관리자(= 프록시 배포 지갑)만 바꿀 수 있고, `set-kyc-schema.sh`로 테스트 스키마 ↔ 공식 KYC 스키마를 바꿉니다.
+- 화면은 [`useKycStatus`](../web/src/shared/hooks/useKycStatus.ts)로 같은 검사(Indexer → EAS의 취소·만료 확인)를 미리 해서 배지와 안내를 보여 주고, 시뮬레이션 오류를 해석하려고 PCL 오류 ABI를 합칩니다([`marooAbi.ts`](../web/src/shared/lib/marooAbi.ts)).
+- Anvil에는 PCL이 없어서 실명 확인 없이 동작합니다.
+
 ### v1 기록: Escrow + MockUSD
 
 [Escrow.sol](../contracts/src/Escrow.sol)과 [MockUSD.sol](../contracts/src/MockUSD.sol)은 처음 만든 버전입니다. 구매자가 판매자 주소·금액·마감을 입력하고, ERC-20을 맡기기 위해 **approve(트랜잭션 2번)** 또는 **permit 서명(EIP-2612, 트랜잭션 1번)**을 썼습니다. Sepolia와 마루에 배포한 기록은 [`deployments/v1/`](../contracts/deployments/v1)에 있고, 테스트 41개는 그대로 통과합니다. 지금 웹 화면은 v2만 씁니다.

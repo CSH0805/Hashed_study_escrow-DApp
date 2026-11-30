@@ -1,7 +1,13 @@
 // ⚠️ 자동 생성 파일입니다. 직접 고치지 말고 `npm run sync` 로 다시 만드세요.
 // 출처: contracts/out/Market.sol/Market.json (ABI), contracts/deployments/<chainId>.json (주소)
 
-type Deployment = { Market: `0x${string}`; startBlock: bigint }
+type Deployment = {
+  Market: `0x${string}`
+  startBlock: bigint
+  /** 이 스키마의 EAS 증명이 있어야 판매글 올리기·결제가 된다 (마루 PCL 정책). 없으면 실명 확인 없음 */
+  kycSchema?: `0x${string}`
+  kycMode?: 'test' | 'official'
+}
 
 /** chainId → Market(프록시) 주소. 어느 체인을 쓸지는 src/config/network.ts 가 정한다. */
 export const DEPLOYMENTS: Partial<Record<number, Deployment>> = {

@@ -5,6 +5,8 @@ import { formatAgo, shortAddress } from '../../shared/lib/format'
 import { ListingBadge } from '../../shared/ui/StatusBadge'
 import { Tag } from '../../shared/ui/Tag'
 import { Thumb } from '../../shared/ui/Thumb'
+import { KycBadge } from '../../shared/ui/KycBadge'
+import { useKycStatus } from '../../shared/hooks/useKycStatus'
 import { ListingActions } from './ListingActions'
 import { useListing } from './useListing'
 
@@ -14,6 +16,7 @@ type Props = { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => v
 export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
   const { listing, error } = useListing(id)
   const { now } = useChainNow()
+  const sellerKyc = useKycStatus(listing?.seller)
 
   return (
     <section className="card screen">
@@ -30,7 +33,9 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
               🏷️
             </span>
             <div className="profile-body">
-              <strong>판매자</strong>
+              <strong>
+                판매자 <KycBadge status={sellerKyc} />
+              </strong>
               <div className="muted small mono" title={listing.seller}>
                 {shortAddress(listing.seller)}
               </div>

@@ -21,3 +21,8 @@
 /* 내 지갑 잔고 카드 */
 .wallet-card { display: grid; gap: 4px; padding: 18px; border-radius: 14px; background: var(--surface); }
 .wallet-balance { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+
+/* 본인 확인 배지 */
+.kyc { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; vertical-align: 1px; }
+.kyc.ok { color: var(--ok); background: var(--ok-soft); }
+.kyc.no { color: var(--muted); background: var(--surface); }
