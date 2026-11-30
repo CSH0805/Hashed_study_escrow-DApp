@@ -25,6 +25,7 @@
 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | 구조, 컨트랙트 로직, 웹 화면 동작, 테스트, 강의와의 연결 |
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | 설치, 실행, MetaMask 설정, 시연 순서, 자주 막히는 문제 (로컬 Anvil) |
 | [docs/SEPOLIA.md](docs/SEPOLIA.md) | Sepolia 테스트넷 배포, 개발용 지갑과 테스트 ETH, Sepolia에서 실행하기 |
+| [docs/MAROO.md](docs/MAROO.md) | 마루 테스트넷 배포 주소, tOKRW 받기, 마루에서 실행하기 |
 
 ---
 
@@ -83,4 +84,4 @@
 - **지갑**: MetaMask
 - **블록체인 네트워크**: Anvil (내 컴퓨터의 로컬 이더리움 노드, 개발용) / Sepolia (이더리움 공개 테스트넷, 배포용)
 
-자세한 구조는 [docs/TECHNICAL.md](docs/TECHNICAL.md), 직접 실행하는 방법은 [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)(Anvil)와 [docs/SEPOLIA.md](docs/SEPOLIA.md)(Sepolia)를 보세요.
+자세한 구조는 [docs/TECHNICAL.md](docs/TECHNICAL.md), 직접 실행하는 방법은 [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)(Anvil)와 [docs/SEPOLIA.md](docs/SEPOLIA.md)(Sepolia), [docs/MAROO.md](docs/MAROO.md)(마루)를 보세요.

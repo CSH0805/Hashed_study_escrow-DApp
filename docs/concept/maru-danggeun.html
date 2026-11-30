@@ -173,7 +173,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
         <h3>완성: 스테이블코인 에스크로 웹</h3>
         <ul>
           <li>컨트랙트 2개(MockUSD, Escrow), Foundry 테스트 41개 통과</li>
-          <li>로컬 Anvil과 <b>Sepolia 테스트넷에 배포</b>, Etherscan에서 누구나 조회</li>
+          <li>로컬 Anvil, <b>Sepolia</b>, <b>마루 테스트넷</b>에 배포. 탐색기에서 누구나 조회</li>
           <li>방식 A approve + 예치 / 방식 B permit 서명 + 예치</li>
           <li>거래 내역 타임라인(이벤트 로그), 가스·수수료 표시</li>
           <li><b>앱처럼 보이는 웹</b>: 탭 바, 상세 화면, 홈 화면에 추가</li>
@@ -196,6 +196,8 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <dt>Sepolia Escrow</dt><dd><a href="https://sepolia.etherscan.io/address/0xe535341775C425Bac0D400B6b2de17d64D39f65d" target="_blank" rel="noreferrer"><code>0xe535341775C425Bac0D400B6b2de17d64D39f65d</code></a></dd>
       <dt>Sepolia MockUSD</dt><dd><a href="https://sepolia.etherscan.io/address/0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144" target="_blank" rel="noreferrer"><code>0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144</code></a></dd>
       <dt>배포 블록</dt><dd><code>12206725</code></dd>
+      <dt>마루 Escrow</dt><dd><a href="https://explorer-testnet.maroo.io/address/0xe535341775C425Bac0D400B6b2de17d64D39f65d" target="_blank" rel="noreferrer"><code>0xe535341775C425Bac0D400B6b2de17d64D39f65d</code></a></dd>
+      <dt>마루 MockUSD</dt><dd><a href="https://explorer-testnet.maroo.io/address/0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144" target="_blank" rel="noreferrer"><code>0xe7E19390D9F56010B20a8A2cDb0254FdeB86e144</code></a> · 배포 블록 <code>24619504</code></dd>
     </dl>
   </section>
 
@@ -520,7 +522,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <div class="phase done"><span class="tag">완료</span><div><h3>Sepolia 테스트넷 배포</h3><p>공개 테스트넷에 배포해 Etherscan에서 누구나 확인. <code>npm run dev:sepolia</code>로 같은 화면 사용.</p></div></div>
       <div class="phase done"><span class="tag">완료</span><div><h3>앱처럼 보이는 웹 + 코드 정리</h3><p>탭 바 4개 화면, 홈 화면 추가, 기능별 파일 분리.</p></div></div>
       <div class="phase done"><span class="tag">1단계 완료</span><div><h3>마루 문서 확인</h3><p>KYC는 카카오 본인 확인·1인 1지갑, 미확인 주소 한도(1회 200만 · 하루 1,000만 OKRW), EAS_POLICY 형태, PCL 프록시는 initialize 방식 필요.</p></div></div>
-      <div class="phase"><span class="tag">2단계</span><div><h3>마루 테스트넷에 그대로 배포</h3><p>MetaMask에 마루 체인 추가, faucet에서 tOKRW 받아 지금 컨트랙트 배포. <code>npm run dev:maroo</code> 추가.</p></div></div>
+      <div class="phase done"><span class="tag">2단계 완료</span><div><h3>마루 테스트넷에 그대로 배포</h3><p>지금 컨트랙트를 마루에 배포(약 32.6 tOKRW), <code>npm run dev:maroo</code>로 같은 화면 연결. Solidity 0.8.30 결과물도 그대로 동작.</p></div></div>
       <div class="phase"><span class="tag">3단계</span><div><h3>Escrow 다시 쓰기</h3><p>OKRW 네이티브 결제(<code>payable</code>), PCL 프록시용 <code>initialize</code> 구조, 돈이 갇히지 않도록 구매자 환불 경로·중재자. 테스트 다시 작성, 화면에서 승인 단계 제거.</p></div></div>
       <div class="phase"><span class="tag">4단계</span><div><h3>실명 확인 강제</h3><p>PCL 프록시로 배포하고 EAS_POLICY 연결. 먼저 테스트 스키마로 흐름 확인 (정책을 못 붙이면 Escrow 안에서 직접 검사).</p></div></div>
       <div class="phase"><span class="tag">5단계</span><div><h3>실제 KYC + 실명 화면</h3><p>구매자·판매자 두 사람이 카카오로 KYC → 공식 스키마로 전환. "본인 확인 완료" 배지, 미확인 사용자 KYC 안내, PCL 오류 한국어 안내.</p></div></div>
@@ -557,9 +559,8 @@ td:first-child { font-weight: 700; white-space: nowrap; }
           <li>KYC 화면의 단계와 지갑 주소 연결 방식</li>
           <li>테스트넷에 EAS_POLICY 템플릿이 등록돼 있는지 (<code>policyTemplate</code>으로 확인)</li>
           <li>개발자가 자기 스키마를 등록하고 증명을 발급할 수 있는지</li>
-          <li>faucet 지급 조건</li>
-          <li>Solidity 0.8.30 컴파일 결과가 마루에서 그대로 도는지</li>
-        </ul>
+          <li>EAS_POLICY가 컨트랙트 정책으로 실제 붙는지 (4단계에서 직접 시도)</li>
+                  </ul>
       </div>
     </div>
     <div class="note">
