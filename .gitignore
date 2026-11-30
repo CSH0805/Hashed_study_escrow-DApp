@@ -23,3 +23,6 @@ web/dist/
 *.local
 npm-debug.log*
 contracts/broadcast/**/*.lock
+
+# ── 서버 (Node) ──
+server/node_modules/

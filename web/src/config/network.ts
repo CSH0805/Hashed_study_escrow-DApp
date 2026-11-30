@@ -76,6 +76,12 @@ export const GAS_SYMBOL = current.chain.nativeCurrency.symbol
 export const COIN_SYMBOL = GAS_SYMBOL
 export const FAUCET_URL = current.faucetUrl
 
+/**
+ * 마루 당근 서버(Node.js) 주소: 지갑 서명 로그인과 채팅. 돈과 거래 상태는 서버가 아니라 체인이 맡는다.
+ * 바꾸려면 web/.env.local 에 VITE_API_URL=… (기본: 같은 컴퓨터의 8787 포트)
+ */
+export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8787'
+
 // 배포 주소: contracts/deployments/<chainId>.json → npm run sync → generated.ts 의 DEPLOYMENTS
 const deployment = DEPLOYMENTS[TARGET_CHAIN.id]
 

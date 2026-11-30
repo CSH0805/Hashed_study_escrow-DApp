@@ -7,13 +7,14 @@ import { Tag } from '../../shared/ui/Tag'
 import { Thumb } from '../../shared/ui/Thumb'
 import { KycBadge, OfficialKycBadge } from '../../shared/ui/KycBadge'
 import { useKycStatus } from '../../shared/hooks/useKycStatus'
+import { ChatButton } from '../chat/ChatButton'
 import { ListingActions } from './ListingActions'
 import { useListing } from './useListing'
 
 /** 판매글 상세: 사진 → 판매자 → 제목·설명 → 아래 고정 [가격 | 구매] 바 */
-type Props = { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => void; onEdit: () => void }
+type Props = { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => void; onEdit: () => void; onOpenChat: (roomId: number) => void }
 
-export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
+export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit, onOpenChat }: Props) {
   const { listing, error } = useListing(id)
   const { now } = useChainNow()
   const sellerKyc = useKycStatus(listing?.seller)
@@ -48,6 +49,7 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit }: Props) {
             {formatAgo(listing.createdAt, now)} · <Tag kind="read" text="체인에 저장된 판매글" />
           </p>
           {listing.description && <p className="detail-desc">{listing.description}</p>}
+          <ChatButton listing={listing} onOpened={onOpenChat} />
           <ListingActions listing={listing} onOpenDeal={onOpenDeal} onEdit={onEdit} />
         </>
       )}

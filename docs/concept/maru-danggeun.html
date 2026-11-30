@@ -532,7 +532,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <div class="phase done"><span class="tag">3-1 완료</span><div><h3>판매글 수정 · 제목 검색</h3><p>판매중일 때만 판매자가 수정(<code>updateListing</code>), 홈에서 제목으로 검색. 새로 배포하지 않고 프록시 <b>업그레이드</b>로 기능 추가 — 기존 판매글은 그대로. 마루 업그레이드는 직접 실행 필요.</p></div></div>
       <div class="phase done"><span class="tag">4단계 완료</span><div><h3>실명 확인 강제</h3><p>체인에서 확인: EAS_POLICY 템플릿 등록됨, 공식 KYC 스키마 <code>0x3e44…527d</code>("bytes32 kakaoIdHash, uint8 version"). PCL 프록시 배포·테스트 스키마·<code>createListing</code>·<code>buy</code> 정책 연결 스크립트, 화면의 본인 확인 배지·안내 준비. 마루 배포 완료(PCL 프록시 0xE333…500a), 증명 없는 지갑은 체인이 거부하는 것 확인. ⚠️ 공식 스키마에 누구나 증명을 쓸 수 있어 보임 → 공식 스키마에 직접 쓰지 않음.</p></div></div>
       <div class="phase"><span class="tag">5단계 진행 중</span><div><h3>실제 KYC + 실명 화면</h3><p>구매자·판매자 두 사람이 카카오로 KYC → 공식 스키마로 전환. "본인 확인 완료" 배지, 미확인 사용자 KYC 안내, PCL 오류 한국어 안내. <b>혼자 할 수 있는 부분 완료</b>: 실명 확인 카드(증명 정보·저장 내용·공식 KYC 상태), 판매자 "마루 공식 실명" 배지, 상태 확인 스크립트. <b>남은 것</b>: 두 사람의 카카오 KYC → 정책을 공식 스키마로 전환(<code>set-kyc-schema.sh official</code>).</p></div></div>
-      <div class="phase"><span class="tag">6단계</span><div><h3>당근 기능: 판매글 · 채팅 (Node.js 서버)</h3><p><code>server/</code>에 Node + TypeScript API · 채팅 · 인덱서, MySQL. 지갑 서명 로그인(SIWE). 인덱서가 거래 상태를 판매글에 반영.</p></div></div>
+      <div class="phase"><span class="tag">6단계 진행 중</span><div><h3>당근 기능: 판매글 · 채팅 (Node.js 서버)</h3><p><code>server/</code>에 Node + TypeScript API · 채팅 · 인덱서, MySQL. 지갑 서명 로그인(SIWE). 인덱서가 거래 상태를 판매글에 반영. <b>완료</b>: MySQL, 지갑 서명 로그인(SIWE), 1:1 채팅(WebSocket 실시간), 채팅 탭. <b>남은 것</b>: 인덱서, 사진 업로드.</p></div></div>
       <div class="phase"><span class="tag">나중에</span><div><h3>(선택) Pouchi 로그인 지갑</h3><p>앱 등록이 되면 이메일 · 카카오 로그인과 수수료 대납. 지갑 연결 두 곳만 교체.</p></div></div>
     </div>
   </section>

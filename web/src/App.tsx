@@ -1,5 +1,7 @@
 import { isTab, useRoute } from './app/router'
 import { NOT_DEPLOYED } from './config/network'
+import { ChatListScreen } from './features/chat/ChatListScreen'
+import { ChatRoomScreen } from './features/chat/ChatRoomScreen'
 import { DealDetailScreen } from './features/deal-detail/DealDetailScreen'
 import { EditListingScreen } from './features/edit-listing/EditListingScreen'
 import { ListingDetailScreen } from './features/listing-detail/ListingDetailScreen'
@@ -27,6 +29,7 @@ export default function App() {
 
   const openListing = (id: bigint) => go({ name: 'listing', id })
   const openDeal = (id: bigint) => go({ name: 'deal', id })
+  const openChat = (id: number) => go({ name: 'chat', id: BigInt(id) })
   const isDetail = !isTab(route)
 
   return (
@@ -36,11 +39,19 @@ export default function App() {
       <main className="screen-body" key={isTab(route) ? route.name : `${route.name}-${route.id}`}>
         {route.name === 'home' && <FeedScreen onOpen={openListing} onSell={() => go({ name: 'sell' })} />}
         {route.name === 'sell' && <SellScreen onCreated={openListing} />}
+        {route.name === 'chats' && <ChatListScreen onOpen={openChat} />}
         {route.name === 'my' && <MyScreen onOpenDeal={openDeal} onOpenListing={openListing} />}
         {route.name === 'wallet' && <WalletScreen blockNumber={blockNumber} />}
         {route.name === 'listing' && (
-          <ListingDetailScreen id={route.id} onBack={back} onOpenDeal={openDeal} onEdit={() => go({ name: 'edit', id: route.id })} />
+          <ListingDetailScreen
+            id={route.id}
+            onBack={back}
+            onOpenDeal={openDeal}
+            onEdit={() => go({ name: 'edit', id: route.id })}
+            onOpenChat={openChat}
+          />
         )}
+        {route.name === 'chat' && <ChatRoomScreen id={Number(route.id)} onBack={back} onOpenListing={openListing} />}
         {route.name === 'edit' && <EditListingScreen id={route.id} onBack={back} onDone={back} />}
         {route.name === 'deal' && <DealDetailScreen id={route.id} onBack={back} onOpenListing={openListing} />}
       </main>

@@ -250,6 +250,26 @@ escrow-DApp/
 
 ---
 
+## 4-1. 서버 (채팅) — [server/](../server)
+
+Node.js + TypeScript([Fastify](https://fastify.dev)) + MySQL. **서버는 돈과 키를 갖지 않습니다.** 돈·거래 상태는 체인이 진실이고, 서버는 체인에 올리기 곤란한 것(로그인 세션, 채팅)만 맡습니다.
+
+| 파일 | 하는 일 |
+|---|---|
+| [routes/auth.ts](../server/src/routes/auth.ts) | 지갑 서명 로그인(SIWE, EIP-4361): nonce 발급 → 서명 검증(viem `verifySiweMessage`) → httpOnly 세션 쿠키 |
+| [routes/chat.ts](../server/src/routes/chat.ts) | 채팅방 열기(판매자 주소는 **체인의 판매글에서** 읽음), 목록, 메시지 조회·전송 |
+| [realtime.ts](../server/src/realtime.ts) | WebSocket `/ws`: 방 구독 → 새 메시지를 바로 전달 |
+| [lib/session.ts](../server/src/lib/session.ts) | 세션 토큰은 쿠키에만, DB에는 SHA-256 해시만 저장 |
+| [db/schema.sql](../server/db/schema.sql) | `auth_nonces`, `sessions`, `chat_rooms`, `messages` |
+
+보안 포인트
+- **nonce는 한 번만**: 검증할 때 DB에서 지우는 데 성공한 요청만 통과(같은 서명 재사용 차단), 10분 지나면 만료
+- **도메인·체인 확인**: 다른 사이트에서 받은 서명이나 다른 체인용 서명은 거부
+- **방 권한**: 구매 희망자와 판매자만 읽고 쓸 수 있음(그 외 404). 판매자가 자기 글에 방을 여는 것도 막음
+- **MySQL 전용 계정**: 앱 DB에만 필요한 권한, 비밀번호는 `server/.env`(git 제외)
+
+화면 쪽은 [features/auth/](../web/src/features/auth)(`useServerSession`, `LoginGate`)와 [features/chat/](../web/src/features/chat)(목록·방·말풍선·입력, WebSocket 수신)입니다. 서버 테스트는 `npm run test:e2e`([test/e2e-anvil.ts](../server/test/e2e-anvil.ts)): 로그인·잘못된 도메인·nonce 재사용·방 권한·실시간 수신·로그아웃.
+
 ## 5. 테스트
 
 `cd contracts && forge test` — 81개 (Market 40 + v1 41).

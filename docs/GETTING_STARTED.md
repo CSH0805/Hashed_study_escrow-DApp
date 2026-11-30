@@ -81,11 +81,33 @@ npm run nonce-watch
 ```
 Anvil을 다시 켜면 MetaMask가 예전 nonce로 트랜잭션을 보내서 "블록에 담기기를 기다리는 중…"에서 멈출 수 있습니다. 이 터미널을 켜 두면 몇 초 안에 자동으로 풀어 줍니다.
 
+**터미널 ④ — 채팅 서버 (채팅을 쓸 때만)**
+
+채팅과 지갑 서명 로그인은 Node.js 서버 + MySQL이 맡습니다. 돈과 거래는 서버 없이도 동작합니다.
+
+처음 한 번:
+```bash
+brew install mysql && brew services start mysql      # MySQL 설치·자동 실행 (Homebrew 필요)
+cd server && npm install
+cp .env.example .env                                  # DB 비밀번호 등을 채움 (git에 안 올라감)
+# MySQL에 DB와 계정 만들기 (비밀번호는 .env의 DB_PASSWORD와 같게)
+mysql -u root -e "CREATE DATABASE maroo_danggeun; CREATE USER 'maroo_app'@'localhost' IDENTIFIED BY '비밀번호'; GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,INDEX,ALTER,REFERENCES ON maroo_danggeun.* TO 'maroo_app'@'localhost';"
+npm run db:init                                       # 테이블 만들기
+```
+
+매번:
+```bash
+cd server
+CHAIN=anvil npm run dev      # Anvil 화면과 함께 쓸 때 (마루 화면과 쓸 때는 그냥 npm run dev)
+```
+`🥕 마루 당근 서버: http://localhost:8787`이 나오면 됩니다. 화면은 반드시 `http://localhost:5173`으로 여세요(서버가 이 주소의 로그인만 받습니다).
+
 **요약**
 ```
 터미널 ① anvil
 터미널 ② cd contracts → forge script script/DeployMarket.s.sol …(배포 한 번) → cd ../web → npm run dev
 터미널 ③ cd web → npm run nonce-watch
+터미널 ④ (채팅) cd server → CHAIN=anvil npm run dev
 ```
 
 ---
@@ -146,6 +168,7 @@ cast rpc evm_increaseTime 90000 && cast rpc evm_mine   # 체인 시간 +25시간
 - (판매자) 판매글 화면에서 **수정** → 가격을 바꾸고 저장. 결제된 글은 수정 버튼이 사라짐
 - **홈 검색창**에 제목 일부를 입력 (예: `키보드`, 여러 단어면 모두 들어간 글만)
 - 거래 상세 아래 **거래 내역**에서 단계별 가스비 비교
+- (서버 켠 상태) 구매자로 판매글에서 **💬 판매자와 채팅하기** → MetaMask "서명 요청"(가스 없음) → 메시지 보내기 → 판매자 계정으로 바꿔 **채팅** 탭에서 확인
 
 ---
 

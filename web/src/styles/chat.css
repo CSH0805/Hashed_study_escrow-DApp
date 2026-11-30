@@ -1,0 +1,27 @@
+/* 채팅: 목록 미리보기 · 말풍선 · 아래 입력칸 */
+.chat-preview { font-size: 14px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-button { margin: 4px 0 8px; }
+.login-gate { display: grid; gap: 8px; }
+
+.chat-with { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.live { margin-left: auto; color: var(--muted); }
+.live.on { color: var(--ok); }
+
+.messages { display: grid; gap: 8px; padding: 12px 0 8px; min-height: 240px; align-content: start; }
+.chat-empty { padding: 32px 0; text-align: center; }
+.bubble-row { display: flex; align-items: flex-end; gap: 6px; }
+.bubble-row.mine { flex-direction: row-reverse; }
+.bubble {
+  max-width: 72%; padding: 9px 13px; border-radius: 18px; border-bottom-left-radius: 4px;
+  background: var(--surface); font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+}
+.bubble-row.mine .bubble { background: var(--brand); color: var(--brand-text); border-bottom-left-radius: 18px; border-bottom-right-radius: 4px; }
+.bubble-time { font-size: 11px; color: var(--muted); flex: none; }
+
+/* 입력칸: 화면 아래에 붙어 있게 (앱의 채팅 입력창처럼) */
+.chat-input {
+  position: sticky; bottom: 0; display: flex; gap: 8px; margin: 8px -16px -20px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line);
+}
+.chat-input input { border-radius: 999px; }
+.chat-input button { flex: none; border-radius: 999px; }
