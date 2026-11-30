@@ -1,4 +1,5 @@
 import { useAccount } from 'wagmi'
+import { SERVER_ENABLED } from '../../config/network'
 import { LISTING, sameAddress } from '../../shared/lib/dealStatus'
 import { toKoreanError } from '../../shared/lib/errors'
 import type { Listing } from '../listings/useListings'
@@ -9,7 +10,7 @@ export function ChatButton({ listing, onOpened }: { listing: Listing; onOpened: 
   const { address } = useAccount()
   const open = useOpenChat(onOpened)
   const ended = listing.status === LISTING.Sold || listing.status === LISTING.Cancelled
-  if (!address || sameAddress(address, listing.seller) || ended) return null
+  if (!SERVER_ENABLED || !address || sameAddress(address, listing.seller) || ended) return null
 
   return (
     <>

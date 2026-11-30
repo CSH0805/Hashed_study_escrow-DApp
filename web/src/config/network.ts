@@ -77,10 +77,14 @@ export const COIN_SYMBOL = GAS_SYMBOL
 export const FAUCET_URL = current.faucetUrl
 
 /**
- * 마루 당근 서버(Node.js) 주소: 지갑 서명 로그인과 채팅. 돈과 거래 상태는 서버가 아니라 체인이 맡는다.
- * 바꾸려면 web/.env.local 에 VITE_API_URL=… (기본: 같은 컴퓨터의 8787 포트)
+ * 마루 당근 서버(Node.js) 주소: 지갑 서명 로그인·채팅·인덱서·사진. 돈과 거래 상태는 서버가 아니라 체인이 맡는다.
+ *   개발(npm run dev): 기본 http://localhost:8787
+ *   배포(npm run build): VITE_API_URL 을 넣었을 때만 서버를 쓴다. 없으면 서버 없이 체인 기능만으로 동작
  */
-export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8787'
+export const API_URL: string = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8787' : '')
+
+/** 서버가 연결된 화면인지. false면 채팅·사진 올리기를 숨기고 피드는 체인에서 직접 읽는다 */
+export const SERVER_ENABLED = API_URL !== ''
 
 // 배포 주소: contracts/deployments/<chainId>.json → npm run sync → generated.ts 의 DEPLOYMENTS
 const deployment = DEPLOYMENTS[TARGET_CHAIN.id]

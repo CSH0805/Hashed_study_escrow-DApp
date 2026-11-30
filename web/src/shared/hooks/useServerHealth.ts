@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { MARKET_ADDRESS, TARGET_CHAIN } from '../../config/network'
+import { MARKET_ADDRESS, SERVER_ENABLED, TARGET_CHAIN } from '../../config/network'
 import { api } from '../lib/api'
 import { sameAddress } from '../lib/dealStatus'
 
@@ -10,10 +10,10 @@ type Health = { ok: boolean; chain: string; chainId: number; market: string }
  * 예: 화면은 Anvil인데 서버는 마루를 보고 있으면, 서버의 판매글·채팅을 쓰면 안 된다.
  */
 export function useServerHealth() {
-  const q = useQuery({ queryKey: ['server', 'health'], queryFn: () => api<Health>('/health'), retry: false, refetchInterval: 15_000 })
+  const q = useQuery({ queryKey: ['server', 'health'], queryFn: () => api<Health>('/health'), retry: false, refetchInterval: 15_000, enabled: SERVER_ENABLED })
   const matches = !!q.data && q.data.chainId === TARGET_CHAIN.id && sameAddress(q.data.market, MARKET_ADDRESS)
   return {
-    loading: q.isLoading,
+    loading: SERVER_ENABLED && q.isLoading,
     up: !!q.data,
     /** 써도 되는 서버인지 */
     usable: matches,

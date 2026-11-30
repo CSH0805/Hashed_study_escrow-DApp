@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef } from 'react'
-import { API_URL } from '../../config/network'
+import { API_URL, SERVER_ENABLED } from '../../config/network'
 import { ApiError } from '../../shared/lib/api'
 import { useServerSession } from '../auth/useServerSession'
 
@@ -32,6 +32,7 @@ export function PhotoUpload({ onUploaded, disabled }: { onUploaded: (url: string
     onSuccess: ({ url }) => onUploaded(url),
   })
 
+  if (!SERVER_ENABLED) return null // 서버가 없는 배포에서는 사진 주소 붙여넣기만
   return (
     <div className="photo-upload">
       <input

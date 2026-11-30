@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, useSignMessage } from 'wagmi'
 import { createSiweMessage } from 'viem/siwe'
-import { TARGET_CHAIN } from '../../config/network'
+import { SERVER_ENABLED, TARGET_CHAIN } from '../../config/network'
 import { api } from '../../shared/lib/api'
 import { sameAddress } from '../../shared/lib/dealStatus'
 
@@ -21,6 +21,7 @@ export function useServerSession() {
     queryKey: ['server', 'me'],
     queryFn: () => api<{ address: string | null }>('/auth/me'),
     retry: false,
+    enabled: SERVER_ENABLED,
   })
 
   const login = useMutation({
@@ -53,7 +54,7 @@ export function useServerSession() {
     loggedIn: !!serverAddress && sameAddress(serverAddress, address),
     serverAddress,
     serverDown: me.isError,
-    loading: me.isLoading,
+    loading: SERVER_ENABLED && me.isLoading,
     login,
     logout,
   }

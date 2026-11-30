@@ -1,4 +1,4 @@
-import { API_URL } from '../../config/network'
+import { API_URL, SERVER_ENABLED } from '../../config/network'
 
 /** 서버 오류를 사람이 읽을 문장으로 */
 export class ApiError extends Error {
@@ -14,6 +14,7 @@ export class ApiError extends Error {
  * (웹 5173 ↔ 서버 8787은 포트만 다른 같은 사이트라, httpOnly 쿠키가 그대로 붙는다)
  */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  if (!SERVER_ENABLED) throw new ApiError(0, '이 화면에는 마루 당근 서버가 연결되어 있지 않아요.')
   let res: Response
   try {
     res = await fetch(`${API_URL}${path}`, {

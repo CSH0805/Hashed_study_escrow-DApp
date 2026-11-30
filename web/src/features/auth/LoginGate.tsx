@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useAccount } from 'wagmi'
 import { toKoreanError } from '../../shared/lib/errors'
 import { EmptyState } from '../../shared/ui/EmptyState'
+import { SERVER_ENABLED } from '../../config/network'
 import { useServerHealth } from '../../shared/hooks/useServerHealth'
 import { useServerSession } from './useServerSession'
 
@@ -11,6 +12,14 @@ export function LoginGate({ children }: { children: ReactNode }) {
   const s = useServerSession()
   const health = useServerHealth()
 
+  if (!SERVER_ENABLED)
+    return (
+      <EmptyState icon="🛰️">
+        이 배포에는 채팅 서버가 연결되어 있지 않아요.
+        <br />
+        <span className="small">판매·결제·실명 확인은 서버 없이 체인에서 바로 동작해요. 채팅은 로컬에서 서버를 켜면 쓸 수 있어요.</span>
+      </EmptyState>
+    )
   if (!address) return <EmptyState icon="👛">위의 "지갑 연결"을 먼저 눌러 주세요.</EmptyState>
   if (s.loading || health.loading) return <p className="muted small">서버 확인 중…</p>
   if (health.mismatch)
