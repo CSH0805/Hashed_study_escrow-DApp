@@ -26,3 +26,17 @@
 .kyc { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; vertical-align: 1px; }
 .kyc.ok { color: var(--ok); background: var(--ok-soft); }
 .kyc.no { color: var(--muted); background: var(--surface); }
+
+/* 실명 확인 카드 */
+.checklist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.checklist li::before { display: inline-block; width: 22px; }
+.checklist li.ok::before { content: '✅'; }
+.checklist li.no::before { content: '⬜'; }
+.kyc-detail { grid-template-columns: 84px 1fr; margin: 8px 0 12px; }
+.kyc-detail .contents { display: contents; }
+.stored { padding: 10px 12px; border-radius: 10px; background: var(--surface); margin-bottom: 12px; }
+.stored .kyc-detail { margin-bottom: 0; }
+.refresh { margin: 4px 0 0; padding-left: 0; }
+.howto { margin-top: 10px; font-size: 14px; }
+.howto summary { cursor: pointer; color: var(--sub); font-weight: 600; }
+.howto ol, .steps-list { padding-left: 18px; margin: 8px 0; display: grid; gap: 4px; line-height: 1.5; }

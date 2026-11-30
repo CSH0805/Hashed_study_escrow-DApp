@@ -70,3 +70,10 @@ export const pclErrorAbi = [
   { type: 'error', name: 'InAddressList', inputs: [{ name: 'listId', type: 'uint64' }, { name: 'account', type: 'address' }] },
   { type: 'error', name: 'Unauthorized', inputs: [] },
 ] as const
+
+/**
+ * 마루 공식 KYC 스키마 (kyc-testnet.maroo.io가 카카오 본인 확인 후 발급).
+ * 마루 전역 PCL 정책도 이 스키마를 본다: 이 증명이 없으면 1회 200만, 하루 1,000만 OKRW까지만 보낼 수 있다.
+ * (체인의 globalPolicies()를 해석해서 확인한 값)
+ */
+export const OFFICIAL_KYC_SCHEMA = '0x3e448d939524a8f3e6a403502e57ce60ee10146292114a58f4bfd1b1d35f527d' as const
