@@ -35,7 +35,7 @@
 .kyc-detail { grid-template-columns: 84px 1fr; margin: 8px 0 12px; }
 .kyc-detail .contents { display: contents; }
 .stored { padding: 10px 12px; border-radius: 10px; background: var(--surface); margin-bottom: 12px; }
-.stored .kyc-detail { margin-bottom: 0; }
+.stored .kyc-detail { margin-bottom: 0; grid-template-columns: max-content 1fr; } /* 데이터 이름(testKycVerified 등)이 길어도 겹치지 않게 */
 .refresh { margin: 4px 0 0; padding-left: 0; }
 .howto { margin-top: 10px; font-size: 14px; }
 .howto summary { cursor: pointer; color: var(--sub); font-weight: 600; }
