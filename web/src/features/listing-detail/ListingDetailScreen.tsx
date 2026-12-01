@@ -11,6 +11,7 @@ import { ChatButton } from '../chat/ChatButton'
 import { ListingActions } from './ListingActions'
 import { SellerStats } from './SellerStats'
 import { useListing } from './useListing'
+import { useReservation } from './useReservation'
 
 /** 판매글 상세: 사진 → 판매자 → 제목·설명 → 아래 고정 [가격 | 구매] 바 */
 type Props = { id: bigint; onBack: () => void; onOpenDeal: (dealId: bigint) => void; onEdit: () => void; onOpenChat: (roomId: number) => void }
@@ -19,6 +20,7 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit, onOpenChat
   const { listing, error } = useListing(id)
   const { now } = useChainNow()
   const sellerKyc = useKycStatus(listing?.seller)
+  const reserve = useReservation(id)
 
   return (
     <section className="card screen">
@@ -45,14 +47,14 @@ export function ListingDetailScreen({ id, onBack, onOpenDeal, onEdit, onOpenChat
             </div>
           </div>
           <p className="detail-title">
-            <ListingBadge status={listing.status} /> {listing.title}
+            <ListingBadge status={listing.status} reserved={!!reserve.reservation} /> {listing.title}
           </p>
           <p className="muted small">
             {formatAgo(listing.createdAt, now)} · <Tag kind="read" text="체인에 저장된 판매글" />
           </p>
           {listing.description && <p className="detail-desc">{listing.description}</p>}
           <ChatButton listing={listing} onOpened={onOpenChat} />
-          <ListingActions listing={listing} onOpenDeal={onOpenDeal} onEdit={onEdit} />
+          <ListingActions listing={listing} reserve={reserve} now={now} onOpenDeal={onOpenDeal} onEdit={onEdit} />
         </>
       )}
     </section>

@@ -29,6 +29,12 @@ export function formatDuration(seconds: number): string {
   return parts.length ? parts.join(' ') : '1분 미만'
 }
 
+/** 남은 시간(초) → "29:41" (예약 결제 기한 카운트다운) */
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 /** 몇 초 전·몇 분 전 같은 상대 시각 ("방금", "3분 전", "2일 전") */
 export function formatAgo(seconds: bigint | number, now: number): string {
   const diff = Math.max(0, now - Number(seconds))

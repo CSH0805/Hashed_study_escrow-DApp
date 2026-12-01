@@ -210,7 +210,7 @@ td:first-child { font-weight: 700; white-space: nowrap; }
     <div class="screens" role="list" aria-label="웹 화면">
       <div class="screen" role="listitem"><span class="bar">#/</span><b>🏠 홈</b><ul><li>판매글 피드 · 제목 검색</li><li>판매중만 / 전체</li><li>+ 글쓰기 버튼</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/sell</span><b>✏️ 판매하기</b><ul><li>사진 링크·제목</li><li>가격·설명</li><li>판매글 올리기</li></ul></div>
-      <div class="screen" role="listitem"><span class="bar">#/listing/5</span><b>← 판매글 상세</b><ul><li>사진·판매자·설명</li><li>[가격 | 안전결제로 구매]</li><li>내 글이면 수정 · 판매 취소</li></ul></div>
+      <div class="screen" role="listitem"><span class="bar">#/listing/5</span><b>← 판매글 상세</b><ul><li>사진·판매자·설명</li><li>[가격 | 구매 요청 → 결제하기]</li><li>내 글이면 요청자 중 "이 분께 판매" · 수정 · 판매 취소</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/my</span><b>📋 내 거래</b><ul><li>구매내역 · 판매내역</li><li>내 판매글</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/deal/3</span><b>← 거래 상세</b><ul><li>구매확정·취소·받아 가기</li><li>분쟁 신청 · 중재자 결정</li><li>거래 내역 타임라인</li></ul></div>
       <div class="screen" role="listitem"><span class="bar">#/wallet</span><b>👛 내 지갑</b><ul><li>tOKRW 잔고</li><li>faucet 안내</li></ul></div>
@@ -388,7 +388,9 @@ td:first-child { font-weight: 700; white-space: nowrap; }
       <li><div><b>판매자가 판매글 등록</b><small>가격 30,000 OKRW는 컨트랙트에(판매자가 정한 가격 그대로만 결제되게), 사진·설명은 지금은 체인 → 서버 단계에서 서버로</small></div><span class="where on">체인</span></li>
       <li><div><b>구매자가 채팅으로 약속</b><small>만날 장소와 시간 확정. 채팅도 서버</small></div><span class="where off">서버</span></li>
       <li><div><b>처음 한 번: 실명 확인</b><small>구매자·판매자 모두 KYC를 마치면 지갑 주소에 EAS 증명이 남음. 이미 했다면 건너뜀</small></div><span class="where on">체인</span></li>
-      <li><div><b>구매자가 판매글에서 "안전결제로 구매"</b><small>판매자 주소와 가격은 판매글에서 그대로 가져옴. 구매자가 금액을 적지 않음</small></div><span class="where sign">서명 1번</span></li>
+      <li><div><b>구매자가 "구매 요청"</b><small><code>requestPurchase</code>. 돈은 안 나감. 여러 명이 요청할 수 있음</small></div><span class="where sign">서명 1번</span></li>
+      <li><div><b>판매자가 한 명 골라 "이 분께 판매"</b><small><code>acceptRequest</code> → 30분 동안 그 사람만 결제 가능(예약중). 기한이 지나면 저절로 풀리고 다른 사람을 고를 수 있음</small></div><span class="where sign">서명 1번</span></li>
+      <li><div><b>예약된 구매자가 "결제하기"</b><small>판매자 주소와 가격은 판매글에서 그대로 가져옴. 구매자가 금액을 적지 않음</small></div><span class="where sign">서명 1번</span></li>
       <li><div><b>OKRW가 에스크로에 보관됨</b><small><code>buy{value: 30,000 OKRW}(판매글 번호)</code>. 네이티브 화폐라 approve가 필요 없음. 가스는 구매자가 tOKRW로 냄. PCL이 두 사람의 실명 증명을 확인</small></div><span class="where on">체인</span></li>
       <li><div><b>직거래로 물건 확인</b><small>판매자 화면에는 "결제 완료, 보관 중" 표시. 판매자는 돈이 실제로 맡겨진 걸 체인에서 확인</small></div><span class="where off">오프라인</span></li>
       <li><div><b>구매자가 구매확정</b><small><code>release</code> → 판매자에게 OKRW 지급. 거래 완료 기록이 매너 정보의 근거가 됨</small></div><span class="where on">체인</span></li>

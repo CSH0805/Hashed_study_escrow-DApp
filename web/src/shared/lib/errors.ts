@@ -22,6 +22,11 @@ const CONTRACT_ERRORS: Record<string, string> = {
   ListingNotFound: '존재하지 않는 판매글이에요.',
   ListingNotActive: '판매중인 글이 아니에요. 이미 다른 사람이 결제했거나 판매가 끝났어요.',
   SellerCannotBuy: '내가 올린 물건은 살 수 없어요.',
+  AlreadyRequested: '이미 구매 요청을 보냈어요. 판매자가 고르기를 기다려 주세요.',
+  NotRequested: '구매 요청을 보낸 사람만 고를 수 있어요. (요청을 취소했을 수 있어요)',
+  ReservationActive: '이미 다른 분과 예약 중이에요. 예약을 취소하거나 결제 기한이 지난 뒤에 다시 시도해 주세요.',
+  NotReservedBuyer: '판매자가 나를 구매자로 고른 뒤에 결제할 수 있어요. 먼저 "구매 요청"을 보내 주세요.',
+  ReservationExpired: '결제 기한이 지나 예약이 풀렸어요. 판매자에게 다시 골라 달라고 요청해 주세요.',
   WrongPayment: '보낸 금액이 판매 가격과 달라요. 새로고침해서 가격을 다시 확인해 주세요.',
   // 거래
   DealNotFound: '존재하지 않는 거래예요.',

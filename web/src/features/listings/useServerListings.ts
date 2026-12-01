@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Address } from 'viem'
 import { api } from '../../shared/lib/api'
-import type { Listing } from './useListings'
+import type { FeedListing } from './ListingCard'
 
 type Row = {
   id: number
@@ -13,10 +13,11 @@ type Row = {
   status: number
   deal_id: number
   created_at: number
+  reserved_until: number | null
 }
 
 /** 서버 행(DB) → 화면이 쓰는 판매글 모양(체인에서 읽은 것과 같게) */
-const toListing = (r: Row): Listing => ({
+const toListing = (r: Row): FeedListing => ({
   id: BigInt(r.id),
   seller: r.seller as Address,
   price: BigInt(r.price),
@@ -26,6 +27,7 @@ const toListing = (r: Row): Listing => ({
   status: r.status,
   dealId: BigInt(r.deal_id),
   createdAt: BigInt(r.created_at),
+  reservedUntil: r.reserved_until,
 })
 
 /**

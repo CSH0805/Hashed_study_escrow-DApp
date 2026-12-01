@@ -54,3 +54,10 @@
 .actions .ghost { flex-basis: 100%; min-width: 0; }
 .warn-box { background: var(--warn-bg); }
 .buy-bar-buttons { display: flex; gap: 8px; }
+
+/* 구매 요청 목록(판매자) · 예약 안내 */
+.request-list { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--surface); }
+.request-list ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.request-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.small-btn { padding: 6px 12px; font-size: 0.9em; }
+.reserve-note { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); }

@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { Tag } from '../../shared/ui/Tag'
 import { DealList } from './DealList'
 import { MyListings } from './MyListings'
+import { MyRequests } from './MyRequests'
 
-type Tab = 'buyer' | 'seller' | 'listings'
+type Tab = 'requests' | 'buyer' | 'seller' | 'listings'
 
 const TABS: { name: Tab; label: string }[] = [
+  { name: 'requests', label: '구매 요청' },
   { name: 'buyer', label: '구매내역' },
   { name: 'seller', label: '판매내역' },
   { name: 'listings', label: '내 판매글' },
 ]
 
-/** "내 거래" 탭: 구매내역 / 판매내역(팔린 거래) / 내가 올린 판매글 */
+/** "내 거래" 탭: 구매 요청 / 구매내역 / 판매내역(팔린 거래) / 내가 올린 판매글 */
 export function MyScreen({ onOpenDeal, onOpenListing }: { onOpenDeal: (id: bigint) => void; onOpenListing: (id: bigint) => void }) {
   const [tab, setTab] = useState<Tab>('buyer')
 
@@ -27,7 +29,13 @@ export function MyScreen({ onOpenDeal, onOpenListing }: { onOpenDeal: (id: bigin
           </button>
         ))}
       </div>
-      {tab === 'listings' ? <MyListings onOpen={onOpenListing} /> : <DealList side={tab} onOpen={onOpenDeal} />}
+      {tab === 'listings' ? (
+        <MyListings onOpen={onOpenListing} />
+      ) : tab === 'requests' ? (
+        <MyRequests onOpen={onOpenListing} />
+      ) : (
+        <DealList side={tab} onOpen={onOpenDeal} />
+      )}
     </section>
   )
 }
