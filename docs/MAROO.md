@@ -87,7 +87,7 @@ bash script/maroo/attest-test-kyc.sh <구매자 주소> <판매자 주소>   # �
 
 **스키마 두 가지**
 
-| | 테스트 스키마 (지금) | 마루 공식 KYC 스키마 (5단계) |
+| | 테스트 스키마 (4단계) | 마루 공식 KYC 스키마 (**지금**, 5단계) |
 |---|---|---|
 | UID | `0xbb63…777a` (`bool testKycVerified, string note`) | `0x3e44…527d` (`bytes32 kakaoIdHash, uint8 version`) |
 | 증명 발급 | `attest-test-kyc.sh` (배포 지갑이 테스트 발급자) | [kyc-testnet.maroo.io](https://kyc-testnet.maroo.io) 카카오 본인 확인 |

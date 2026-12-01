@@ -4,6 +4,6 @@
   "MarketLogic": "0x0CFc2FCf984db6692E36eb3691B12c89Db95DbC4",
   "startBlock": 24625560,
   "pcl": true,
-  "kycSchema": "0xbb6369d05e16d63ae6e9fcbb1854ad6a1a015f67a9941dbe3bd60fb0e8de777a",
-  "kycMode": "test"
+  "kycSchema": "0x3e448d939524a8f3e6a403502e57ce60ee10146292114a58f4bfd1b1d35f527d",
+  "kycMode": "official"
 }

@@ -12,7 +12,7 @@ type Deployment = {
 /** chainId → Market(프록시) 주소. 어느 체인을 쓸지는 src/config/network.ts 가 정한다. */
 export const DEPLOYMENTS: Partial<Record<number, Deployment>> = {
   31337: { Market: '0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512', startBlock: 0n },
-  450815: { Market: '0xE3333aCaa0947B89D99a9826230BA478431D500a', startBlock: 24625560n, kycSchema: '0xbb6369d05e16d63ae6e9fcbb1854ad6a1a015f67a9941dbe3bd60fb0e8de777a', kycMode: 'test' },
+  450815: { Market: '0xE3333aCaa0947B89D99a9826230BA478431D500a', startBlock: 24625560n, kycSchema: '0x3e448d939524a8f3e6a403502e57ce60ee10146292114a58f4bfd1b1d35f527d', kycMode: 'official' },
 }
 
 export const marketAbi = [
