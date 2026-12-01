@@ -6,6 +6,12 @@
 
 > ⚠️ 학습용 코드입니다. 메인넷에는 배포하지 않으며, 감사(audit)를 받지 않았으므로 실제 자산에 사용하지 마세요. 테스트넷의 ETH·tOKRW·mUSD는 돈 가치가 없는 테스트용입니다.
 
+## 바로 써 보기
+
+👉 **https://hashed-study-escrow-d-app.vercel.app** (마루 테스트넷, MetaMask 필요)
+
+판매글 보기는 지갑 없이도 되고, 판매·결제는 마루 공식 KYC(카카오 본인 확인)를 받은 지갑만 할 수 있습니다. 실행 방법과 MetaMask 설정은 [docs/MAROO.md](docs/MAROO.md)를 보세요.
+
 ## 배포 주소
 
 | 버전 | 네트워크 | 주소 |
