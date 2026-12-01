@@ -123,6 +123,33 @@ PCL 배포 후에는 화면에 **본인 확인 배지**(판매자 프로필, 내
 
 배포된 사이트는 **서버 없이 체인 기능만으로** 동작합니다: 피드(체인 직접 조회)·판매·결제·수정·실명 확인. 채팅·사진 올리기·서버 인덱서는 서버를 따로 올리고 Vercel 환경 변수 `VITE_API_URL`에 서버 주소를 넣어야 켜집니다. 로컬 서버(`localhost`)에 올린 사진은 다른 사람에게 보이지 않으므로, 공개 시연에는 인터넷에 있는 이미지 주소를 쓰세요.
 
+## 6. 서버도 인터넷에 올리기 (Railway, 선택)
+
+배포된 웹에서 채팅·사진 올리기·서버 인덱서를 쓰려면 서버와 MySQL을 클라우드에 올립니다. Vercel은 WebSocket을 계속 열어 두는 서버를 돌릴 수 없어서 [Railway](https://railway.com)를 씁니다(서버 + MySQL + 디스크를 한 곳에서). 무료 체험 크레딧 이후에는 유료입니다.
+
+1. railway.com → **Login with GitHub**
+2. **New Project → Deploy from GitHub repo** → 이 저장소 선택
+3. 만들어진 서비스 **Settings → Source → Root Directory** = `server`
+4. 프로젝트 화면에서 **Create → Database → MySQL** 추가
+5. 서버 서비스 **Variables**에 추가
+
+   | 이름 | 값 |
+   |---|---|
+   | `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` (Railway가 MySQL 주소로 바꿔 줌) |
+   | `HOST` | `0.0.0.0` |
+   | `CHAIN` | `maroo` |
+   | `WEB_ORIGIN` | `https://hashed-study-escrow-d-app.vercel.app` |
+   | `MARKET_ADDRESS` | `deployments/450815.json`의 `Market` |
+   | `START_BLOCK` | `deployments/450815.json`의 `startBlock` |
+   | `UPLOAD_DIR` | `/data/uploads` |
+
+6. 서버 서비스에 **Volume** 추가, 마운트 경로 `/data` (사진이 재시작해도 남게)
+7. **Settings → Networking → Generate Domain** → 받은 `https://…up.railway.app`을 변수 `PUBLIC_URL`에 넣고 다시 배포
+8. `https://…up.railway.app/health`에서 `"chainId":450815`가 보이면 성공. 테이블은 서버가 켜질 때 자동으로 만듭니다
+9. Vercel 프로젝트 **Settings → Environment Variables**에 `VITE_API_URL` = 서버 주소 → **Deployments → Redeploy**
+
+배포 환경에서는 웹(vercel.app)과 서버가 다른 사이트라 로그인 쿠키 대신 **토큰을 Authorization 헤더**로 보냅니다(WebSocket은 `?token=`).
+
 ## 마루가 이더리움과 다른 점
 
 - **가스 한도의 최소 50%는 무조건 청구**됩니다. 한도를 넉넉히 잡으면 손해라서, 화면은 시뮬레이션으로 추정한 값을 씁니다.

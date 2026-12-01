@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { API_URL } from '../../config/network'
-import { api } from '../../shared/lib/api'
+import { api, authToken } from '../../shared/lib/api'
 import type { ChatMessage, ChatRoom } from './types'
 
 type RoomData = { room: ChatRoom; messages: ChatMessage[] }
@@ -23,7 +23,9 @@ export function useChatRoom(id: number) {
   const [live, setLive] = useState(false)
 
   useEffect(() => {
-    const ws = new WebSocket(API_URL.replace(/^http/, 'ws') + '/ws') // 로그인 쿠키가 함께 간다
+    // WebSocket은 헤더를 못 붙여서 로그인 토큰을 주소 뒤에 붙인다 (로컬에서는 쿠키도 함께 간다)
+    const t = authToken.get()
+    const ws = new WebSocket(API_URL.replace(/^http/, 'ws') + '/ws' + (t ? `?token=${encodeURIComponent(t)}` : ''))
     ws.onopen = () => ws.send(JSON.stringify({ type: 'join', roomId: id }))
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data)

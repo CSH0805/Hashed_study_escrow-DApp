@@ -3,7 +3,10 @@ import mysql from 'mysql2/promise'
 import { config } from '../config.ts'
 
 export const db = mysql.createPool({
-  ...config.db,
+  ...(config.db as mysql.PoolOptions),
+  // 소켓 없이 TCP로 붙을 때(클라우드) MySQL 8+ 기본 로그인 방식이 서버 공개키를 받아야 한다.
+  // 같은 사설망 안의 DB라는 전제에서 허용 (DB_ALLOW_PUBLIC_KEY_RETRIEVAL=false 로 끌 수 있음)
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false',
   connectionLimit: 10,
   // TIMESTAMP를 문자열 대신 Date로 받는다
   dateStrings: false,

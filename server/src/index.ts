@@ -9,6 +9,7 @@ import websocket from '@fastify/websocket'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { config } from './config.ts'
+import { migrate } from './db/migrate.ts'
 import { startIndexer } from './indexer.ts'
 import { realtime } from './realtime.ts'
 import { authRoutes } from './routes/auth.ts'
@@ -29,7 +30,8 @@ app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body,
   }
 })
 
-await app.register(cors, { origin: config.webOrigins, credentials: true }) // 웹(5173)에서 쿠키를 실어 부를 수 있게
+// 허용한 웹 주소에서만 부를 수 있게. Authorization 헤더(로그인 토큰)도 허용
+await app.register(cors, { origin: config.webOrigins, credentials: true, allowedHeaders: ['content-type', 'authorization'] })
 await app.register(cookie)
 await app.register(websocket)
 await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })
@@ -44,6 +46,7 @@ await app.register(listingRoutes)
 await app.register(uploadRoutes)
 await app.register(realtime)
 
-await app.listen({ port: config.port, host: '127.0.0.1' })
+await migrate((m) => app.log.info(m)) // 테이블이 없으면 만든다 (클라우드에 처음 올렸을 때)
+await app.listen({ port: config.port, host: config.host })
 startIndexer((msg) => app.log.info(msg))
 console.log(`🥕 마루 당근 서버: http://localhost:${config.port} (${config.chain.name}, Market ${config.market})`)

@@ -46,8 +46,8 @@ export async function authRoutes(app: FastifyInstance) {
     if (!ok) return reply.code(401).send({ error: '서명이 올바르지 않아요.' })
 
     const address = getAddress(parsed.address)
-    await createSession(reply, address)
-    return { address }
+    const token = await createSession(reply, address)
+    return { address, token } // 쿠키와 함께, 다른 사이트에서 쓰는 화면을 위해 토큰도 돌려준다
   })
 
   app.get('/auth/me', async (req) => ({ address: await getSessionAddress(req) }))

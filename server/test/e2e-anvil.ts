@@ -79,5 +79,19 @@ console.log('upload same png again (same url)', (await upload(s.cookie, png, 'ag
 console.log('upload text disguised as png', (await upload(s.cookie, Buffer.from('hello'), 'fake.png', 'image/png')).status)
 console.log('upload without login', (await upload('', png, 'dot.png', 'image/png')).status)
 
+// ── 배포 환경처럼 쿠키 없이 토큰만 (웹과 서버가 다른 사이트일 때)
+const t = b.body.token as string
+const bearer = (path: string, init: RequestInit = {}) =>
+  fetch(`${API}${path}`, { ...init, headers: { 'content-type': 'application/json', authorization: `Bearer ${t}`, ...(init.headers ?? {}) } }).then(async (r) => ({ status: r.status, body: await r.json() }))
+console.log('bearer me', (await bearer('/auth/me')).body)
+console.log('bearer chats', (await bearer('/chats')).status)
+const wsTok = await new Promise<string>((resolve) => {
+  const ws = new WebSocket(API.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(t))
+  ws.on('open', () => ws.send(JSON.stringify({ type: 'join', roomId })))
+  ws.on('message', (d) => { const m = JSON.parse(String(d)); resolve(m.type); ws.close() })
+})
+console.log('ws with ?token=', wsTok)
+console.log('bad bearer', (await fetch(`${API}/auth/me`, { headers: { authorization: 'Bearer nope' } }).then((r) => r.json())))
+
 console.log('logout', (await api(b.cookie, '/auth/logout', { method: 'POST' })).status, 'me after', (await api(b.cookie, '/auth/me')).body)
 process.exit(0)

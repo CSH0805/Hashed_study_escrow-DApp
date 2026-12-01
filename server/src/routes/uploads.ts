@@ -13,7 +13,7 @@ import { config } from '../config.ts'
 import { db } from '../db/pool.ts'
 import { requireAuth } from '../lib/session.ts'
 
-export const UPLOAD_DIR = resolve(import.meta.dirname, '../../uploads')
+export const UPLOAD_DIR = config.uploadDir
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 /** 파일 앞부분 바이트로 형식 판별. 모르는 형식이면 null */

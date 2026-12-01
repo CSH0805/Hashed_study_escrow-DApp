@@ -265,6 +265,8 @@ Node.js + TypeScript([Fastify](https://fastify.dev)) + MySQL. **서버는 돈과
 | [routes/uploads.ts](../server/src/routes/uploads.ts) | 사진 업로드(로그인 필요, 5MB, JPEG·PNG·WebP·GIF를 **파일 앞부분 바이트로** 확인), 파일 이름 = SHA-256 |
 | [db/schema.sql](../server/db/schema.sql) | `auth_nonces`, `sessions`, `chat_rooms`, `messages`, `indexer_state`, `listings`, `deals`, `uploads` |
 
+배포: 설정은 모두 환경 변수로 받습니다(`DATABASE_URL`, `MARKET_ADDRESS`, `HOST`, `UPLOAD_DIR` 등, [.env.example](../server/.env.example)). 서버가 켜질 때 테이블을 자동으로 만들고, 로그인 토큰은 쿠키(같은 사이트)와 `Authorization: Bearer`(다른 사이트, 배포) 둘 다 받습니다. 단계별 방법은 [MAROO.md 6절](MAROO.md).
+
 보안 포인트
 - **nonce는 한 번만**: 검증할 때 DB에서 지우는 데 성공한 요청만 통과(같은 서명 재사용 차단), 10분 지나면 만료
 - **도메인·체인 확인**: 다른 사이트에서 받은 서명이나 다른 체인용 서명은 거부

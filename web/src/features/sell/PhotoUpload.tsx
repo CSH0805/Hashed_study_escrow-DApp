@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { API_URL, SERVER_ENABLED } from '../../config/network'
-import { ApiError } from '../../shared/lib/api'
+import { ApiError, authHeaders } from '../../shared/lib/api'
 import { useServerSession } from '../auth/useServerSession'
 
 /**
@@ -21,7 +21,7 @@ export function PhotoUpload({ onUploaded, disabled }: { onUploaded: (url: string
       form.append('file', file)
       let res: Response
       try {
-        res = await fetch(`${API_URL}/uploads`, { method: 'POST', credentials: 'include', body: form })
+        res = await fetch(`${API_URL}/uploads`, { method: 'POST', credentials: 'include', headers: authHeaders(), body: form })
       } catch {
         throw new ApiError(0, '마루 당근 서버에 연결할 수 없어요. server/ 에서 npm run dev 를 켜 주세요.')
       }

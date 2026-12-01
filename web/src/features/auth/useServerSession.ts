@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, useSignMessage } from 'wagmi'
 import { createSiweMessage } from 'viem/siwe'
 import { SERVER_ENABLED, TARGET_CHAIN } from '../../config/network'
-import { api } from '../../shared/lib/api'
+import { api, authToken } from '../../shared/lib/api'
 import { sameAddress } from '../../shared/lib/dealStatus'
 
 /**
@@ -38,14 +38,19 @@ export function useServerSession() {
         statement: '마루 당근 채팅에 로그인합니다. 트랜잭션이 아니라 가스가 들지 않아요.',
       })
       const signature = await signMessageAsync({ message })
-      return api<{ address: string }>('/auth/verify', { method: 'POST', body: { message, signature } })
+      const res = await api<{ address: string; token: string }>('/auth/verify', { method: 'POST', body: { message, signature } })
+      authToken.set(res.token) // 다음 요청부터 Authorization 헤더로
+      return res
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['server'] }),
   })
 
   const logout = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['server'] }),
+    onSettled: () => {
+      authToken.set(null)
+      void qc.invalidateQueries({ queryKey: ['server'] })
+    },
   })
 
   const serverAddress = me.data?.address ?? undefined
