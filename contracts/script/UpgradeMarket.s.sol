@@ -49,12 +49,7 @@ contract UpgradeMarket is Script {
             console.log(unicode"모의 실행이라 deployments 파일은 그대로 둡니다.");
             return;
         }
-        // 프록시 주소와 배포 블록은 그대로, 로직 주소만 갱신
-        string memory obj = "deployments";
-        vm.serializeUint(obj, "chainId", block.chainid);
-        vm.serializeUint(obj, "startBlock", startBlock);
-        vm.serializeAddress(obj, "MarketLogic", address(newLogic));
-        string memory out = vm.serializeAddress(obj, "Market", proxy);
-        vm.writeJson(out, path);
+        // 로직 주소 한 줄만 바꾼다. 나머지(프록시 주소, 배포 블록, pcl·kycSchema·kycMode 같은 마루 설정)는 그대로 둔다
+        vm.writeJson(vm.toString(address(newLogic)), path, ".MarketLogic");
     }
 }

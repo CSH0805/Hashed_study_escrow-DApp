@@ -1,7 +1,7 @@
 {
   "chainId": 450815,
   "Market": "0xE3333aCaa0947B89D99a9826230BA478431D500a",
-  "MarketLogic": "0x0CFc2FCf984db6692E36eb3691B12c89Db95DbC4",
+  "MarketLogic": "0x6fAA6876C4c70c3C4f4962D8F0338948df174a95",
   "startBlock": 24625560,
   "pcl": true,
   "kycSchema": "0x3e448d939524a8f3e6a403502e57ce60ee10146292114a58f4bfd1b1d35f527d",
