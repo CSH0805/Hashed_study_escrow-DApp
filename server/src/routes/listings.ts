@@ -19,6 +19,8 @@ type Row = {
   status: number
   deal_id: number
   created_at: number
+  reserved_buyer: string | null
+  reserved_until: number | null
 }
 
 export async function listingRoutes(app: FastifyInstance) {
@@ -36,9 +38,15 @@ export async function listingRoutes(app: FastifyInstance) {
       args.push(req.query.before)
     }
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100)
+    // 예약 정보(수락된 구매자, 결제 기한)를 함께. 기한이 지난 예약은 빼고 돌려준다
     const [rows] = await db.query(
-      `SELECT id, seller, price, title, description, image_uri, status, deal_id, created_at FROM listings
-        WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit}`,
+      `SELECT l.id, l.seller, l.price, l.title, l.description, l.image_uri, l.status, l.deal_id, l.created_at,
+              IF(r.pay_by >= UNIX_TIMESTAMP(), r.buyer, NULL) AS reserved_buyer,
+              IF(r.pay_by >= UNIX_TIMESTAMP(), r.pay_by, NULL) AS reserved_until
+         FROM listings l
+         LEFT JOIN listing_reservations r ON r.chain_id = l.chain_id AND r.market = l.market AND r.listing_id = l.id
+        WHERE ${where.map((w) => w.replace(/^(chain_id|market|status|title|id) /, 'l.$1 ')).join(' AND ')}
+        ORDER BY l.id DESC LIMIT ${limit}`,
       args,
     )
     const [state] = await db.execute('SELECT last_block FROM indexer_state WHERE chain_id = ? AND market = ?', [config.chain.id, config.market])

@@ -84,6 +84,16 @@ CREATE TABLE IF NOT EXISTS deals (
   INDEX idx_deals_seller (seller)
 );
 
+-- v2: 판매자가 수락한 구매자와 결제 기한 (pay_by가 지나면 예약은 체인에서 저절로 풀림)
+CREATE TABLE IF NOT EXISTS listing_reservations (
+  chain_id    INT          NOT NULL,
+  market      CHAR(42)     NOT NULL,
+  listing_id  BIGINT       NOT NULL,
+  buyer       CHAR(42)     NOT NULL,
+  pay_by      BIGINT       NOT NULL,
+  PRIMARY KEY (chain_id, market, listing_id)
+);
+
 -- ───────── 사진 업로드 ─────────
 -- 파일 이름 = 내용의 SHA-256. 같은 사진은 한 번만 저장되고, 이름만 보고 내용이 바뀌지 않았는지 확인할 수 있다.
 CREATE TABLE IF NOT EXISTS uploads (

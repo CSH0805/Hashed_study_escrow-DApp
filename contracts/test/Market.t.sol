@@ -79,8 +79,17 @@ contract MarketTest is Test {
             market.createListing(unicode"중고 키보드", unicode"한 달 사용", "https://example.com/k.jpg", PRICE);
     }
 
+    /// 구매 요청 → 판매자 수락(예약). sellerAddr는 판매글을 올린 주소
+    function _reserve(uint256 id, address who, address sellerAddr) internal {
+        vm.prank(who);
+        market.requestPurchase(id);
+        vm.prank(sellerAddr);
+        market.acceptRequest(id, who);
+    }
+
     function _listAndBuy() internal returns (uint256 listingId, uint256 dealId) {
         listingId = _list();
+        _reserve(listingId, buyer, seller);
         vm.prank(buyer);
         dealId = market.buy{value: PRICE}(listingId);
     }
@@ -166,6 +175,7 @@ contract MarketTest is Test {
 
     function test_Buy() public {
         uint256 id = _list();
+        _reserve(id, buyer, seller);
         vm.expectEmit(true, true, true, true);
         emit Market.DealCreated(1, id, buyer, seller, PRICE, uint64(block.timestamp) + PERIOD);
         vm.prank(buyer);
@@ -187,10 +197,13 @@ contract MarketTest is Test {
         assertEq(seller.balance, 0);
         assertEq(market.getDealIdsByBuyer(buyer)[0], dealId);
         assertEq(market.getDealIdsBySeller(seller)[0], dealId);
+        (,, bool active) = market.getReservation(id);
+        assertFalse(active); // 결제하면 예약은 끝
     }
 
     function test_RevertWhen_WrongPayment() public {
         uint256 id = _list();
+        _reserve(id, buyer, seller);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(Market.WrongPayment.selector, PRICE, PRICE - 1));
         market.buy{value: PRICE - 1}(id);
@@ -204,7 +217,7 @@ contract MarketTest is Test {
         market.buy{value: PRICE}(id);
     }
 
-    function test_RevertWhen_BuyReservedListing() public {
+    function test_RevertWhen_BuyDealtListing() public {
         (uint256 id,) = _listAndBuy();
         vm.prank(stranger);
         vm.expectRevert(abi.encodeWithSelector(Market.ListingNotActive.selector, id));
@@ -345,6 +358,7 @@ contract MarketTest is Test {
     function test_StuckPaymentRecoveredByDispute() public {
         RejectingSeller rs = new RejectingSeller();
         uint256 id = rs.list(market, PRICE);
+        _reserve(id, buyer, address(rs));
         vm.prank(buyer);
         uint256 dealId = market.buy{value: PRICE}(id);
 
@@ -365,6 +379,7 @@ contract MarketTest is Test {
     function test_ReentrancyBlocked() public {
         ReentrantSeller rs = new ReentrantSeller();
         uint256 id = rs.list(market, PRICE);
+        _reserve(id, buyer, address(rs));
         vm.prank(buyer);
         uint256 dealId = market.buy{value: PRICE}(id);
         rs.setDeal(dealId);
@@ -446,6 +461,7 @@ contract MarketTest is Test {
         uint256 id = _list();
         vm.prank(seller);
         market.updateListing(id, "A", "", "", PRICE * 2);
+        _reserve(id, buyer, seller);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(Market.WrongPayment.selector, PRICE * 2, PRICE));
         market.buy{value: PRICE}(id);
@@ -478,5 +494,188 @@ contract MarketTest is Test {
         vm.prank(stranger);
         vm.expectRevert();
         admin.upgradeAndCall(ITransparentUpgradeableProxy(address(market)), address(newLogic), "");
+    }
+
+    // ───────────── 구매 요청 → 수락(예약) → 결제 ─────────────
+
+    function test_RequestPurchase() public {
+        uint256 id = _list();
+        vm.expectEmit(true, true, false, false);
+        emit Market.PurchaseRequested(id, buyer);
+        vm.prank(buyer);
+        market.requestPurchase(id);
+        vm.prank(stranger);
+        market.requestPurchase(id);
+
+        assertTrue(market.hasRequested(id, buyer));
+        address[] memory reqs = market.getRequesters(id);
+        assertEq(reqs.length, 2);
+        assertEq(reqs[0], buyer);
+        assertEq(reqs[1], stranger);
+        assertEq(market.getRequestedListingIds(buyer)[0], id);
+        assertEq(address(market).balance, 0); // 요청만으로는 돈이 움직이지 않음
+    }
+
+    function test_RevertWhen_RequestTwice() public {
+        uint256 id = _list();
+        vm.startPrank(buyer);
+        market.requestPurchase(id);
+        vm.expectRevert(abi.encodeWithSelector(Market.AlreadyRequested.selector, id));
+        market.requestPurchase(id);
+        vm.stopPrank();
+    }
+
+    function test_RevertWhen_SellerRequestsOwn() public {
+        uint256 id = _list();
+        vm.prank(seller);
+        vm.expectRevert(Market.SellerCannotBuy.selector);
+        market.requestPurchase(id);
+    }
+
+    function test_CancelRequestRemovesFromList() public {
+        uint256 id = _list();
+        vm.prank(buyer);
+        market.requestPurchase(id);
+        vm.prank(buyer);
+        market.cancelRequest(id);
+        assertFalse(market.hasRequested(id, buyer));
+        assertEq(market.getRequesters(id).length, 0);
+        // 다시 요청해도 목록에는 한 번만
+        vm.prank(buyer);
+        market.requestPurchase(id);
+        assertEq(market.getRequesters(id).length, 1);
+    }
+
+    function test_AcceptRequestReserves() public {
+        uint256 id = _list();
+        vm.prank(buyer);
+        market.requestPurchase(id);
+        uint64 payBy = uint64(block.timestamp) + market.DEFAULT_PAY_WINDOW();
+        vm.expectEmit(true, true, false, true);
+        emit Market.RequestAccepted(id, buyer, payBy);
+        vm.prank(seller);
+        market.acceptRequest(id, buyer);
+
+        (address b, uint64 p, bool active) = market.getReservation(id);
+        assertEq(b, buyer);
+        assertEq(p, payBy);
+        assertTrue(active);
+        assertEq(uint8(market.getListing(id).status), uint8(Market.ListingStatus.Active)); // 결제 전이라 상태는 그대로
+    }
+
+    function test_RevertWhen_AcceptByNonSeller() public {
+        uint256 id = _list();
+        vm.prank(buyer);
+        market.requestPurchase(id);
+        vm.prank(stranger);
+        vm.expectRevert(Market.NotSeller.selector);
+        market.acceptRequest(id, buyer);
+    }
+
+    function test_RevertWhen_AcceptSomeoneWhoDidNotRequest() public {
+        uint256 id = _list();
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(Market.NotRequested.selector, id, stranger));
+        market.acceptRequest(id, stranger);
+    }
+
+    function test_RevertWhen_AcceptWhileAnotherReservationActive() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        vm.prank(stranger);
+        market.requestPurchase(id);
+        (, uint64 payBy,) = market.getReservation(id);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(Market.ReservationActive.selector, id, buyer, payBy));
+        market.acceptRequest(id, stranger);
+    }
+
+    function test_RevertWhen_BuyWithoutReservation() public {
+        uint256 id = _list();
+        vm.prank(buyer);
+        market.requestPurchase(id); // 요청만 하고 수락은 안 됨
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(Market.NotReservedBuyer.selector, id));
+        market.buy{value: PRICE}(id);
+    }
+
+    function test_RevertWhen_OtherRequesterBuys() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        vm.prank(stranger);
+        market.requestPurchase(id);
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(Market.NotReservedBuyer.selector, id));
+        market.buy{value: PRICE}(id);
+    }
+
+    /// 결제 기한이 지나면 예약은 저절로 무효 → 예약된 구매자도 결제 불가, 판매자는 다른 사람을 수락 가능
+    function test_ReservationExpires() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        (, uint64 payBy,) = market.getReservation(id);
+        vm.warp(uint256(payBy) + 1);
+
+        (,, bool active) = market.getReservation(id);
+        assertFalse(active);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(Market.ReservationExpired.selector, id, payBy));
+        market.buy{value: PRICE}(id);
+
+        vm.prank(stranger);
+        market.requestPurchase(id);
+        vm.prank(seller);
+        market.acceptRequest(id, stranger); // 기한 지난 예약은 덮어씀
+        vm.prank(stranger);
+        market.buy{value: PRICE}(id);
+    }
+
+    function test_SellerCancelsReservation() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        vm.prank(seller);
+        market.cancelReservation(id);
+        (,, bool active) = market.getReservation(id);
+        assertFalse(active);
+        assertTrue(market.hasRequested(id, buyer)); // 요청은 남아 있어 다시 수락 가능
+        vm.prank(seller);
+        market.acceptRequest(id, buyer);
+    }
+
+    function test_BuyerCancelsRequestClearsReservation() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        vm.prank(buyer);
+        market.cancelRequest(id);
+        (,, bool active) = market.getReservation(id);
+        assertFalse(active);
+    }
+
+    function test_RevertWhen_UpdateDuringReservation() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        (, uint64 payBy,) = market.getReservation(id);
+        vm.prank(seller);
+        vm.expectRevert(abi.encodeWithSelector(Market.ReservationActive.selector, id, buyer, payBy));
+        market.updateListing(id, "A", "", "", PRICE * 2);
+    }
+
+    function test_CancelListingClearsReservation() public {
+        uint256 id = _list();
+        _reserve(id, buyer, seller);
+        vm.prank(seller);
+        market.cancelListing(id);
+        (,, bool active) = market.getReservation(id);
+        assertFalse(active);
+    }
+
+    function test_OwnerSetsPayWindow() public {
+        assertEq(market.paymentWindow(), 30 minutes); // 설정 전 기본값
+        vm.prank(owner);
+        market.setPayWindow(10 minutes);
+        assertEq(market.paymentWindow(), 10 minutes);
+        vm.prank(stranger);
+        vm.expectRevert(Market.NotOwner.selector);
+        market.setPayWindow(1);
     }
 }

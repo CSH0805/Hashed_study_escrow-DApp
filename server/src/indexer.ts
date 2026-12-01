@@ -19,7 +19,15 @@ import { marketAbi } from './lib/marketAbi.ts'
 
 const CHUNK = 5_000n // 한 번에 읽을 블록 수
 const POLL_MS = Number(process.env.INDEXER_POLL_MS ?? 4_000)
-const LISTING_EVENTS = new Set(['ListingCreated', 'ListingUpdated', 'ListingCancelled'])
+const LISTING_EVENTS = new Set([
+  'ListingCreated',
+  'ListingUpdated',
+  'ListingCancelled',
+  'PurchaseRequested',
+  'PurchaseRequestCancelled',
+  'RequestAccepted',
+  'ReservationCancelled',
+])
 const C = config.chain.id
 const M = config.market
 
@@ -45,6 +53,17 @@ async function refreshListing(id: bigint) {
        image_uri = VALUES(image_uri), status = VALUES(status), deal_id = VALUES(deal_id)`,
     [C, M, id.toString(), l.seller, l.price.toString(), l.title, l.description, l.imageURI, l.status, l.dealId.toString(), l.createdAt.toString()],
   )
+  // 예약(판매자가 수락한 구매자와 결제 기한). 기한이 지나면 체인에서 저절로 풀리므로, 화면은 pay_by와 지금 시각을 비교한다
+  const [buyer, payBy] = await publicClient.readContract({ address: M, abi: marketAbi, functionName: 'getReservation', args: [id] })
+  if (buyer === '0x0000000000000000000000000000000000000000') {
+    await db.execute('DELETE FROM listing_reservations WHERE chain_id = ? AND market = ? AND listing_id = ?', [C, M, id.toString()])
+  } else {
+    await db.execute(
+      `INSERT INTO listing_reservations (chain_id, market, listing_id, buyer, pay_by) VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE buyer = VALUES(buyer), pay_by = VALUES(pay_by)`,
+      [C, M, id.toString(), buyer, payBy.toString()],
+    )
+  }
 }
 
 async function refreshDeal(id: bigint) {
@@ -66,6 +85,7 @@ export async function syncOnce(): Promise<number> {
     // 체인이 처음부터 다시 시작됨 (Anvil을 껐다 켬). 예전 사본을 지우고 배포 블록부터 다시 읽는다
     await db.execute('DELETE FROM listings WHERE chain_id = ? AND market = ?', [C, M])
     await db.execute('DELETE FROM deals WHERE chain_id = ? AND market = ?', [C, M])
+    await db.execute('DELETE FROM listing_reservations WHERE chain_id = ? AND market = ?', [C, M])
     cursor = config.startBlock - 1n
     await saveCursor(cursor)
   }

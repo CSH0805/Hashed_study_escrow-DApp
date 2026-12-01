@@ -52,17 +52,18 @@ eas_policy() {
   cast abi-encode "f(address,address,bytes32)" $EAS $INDEXER "$1"
 }
 
-# 실명 확인을 요구할 함수: 판매글 올리기, 결제하기 (구매확정·환불은 이미 거래 당사자라 막지 않음)
+# 실명 확인을 요구할 함수: 판매글 올리기, 구매 요청, 결제하기 (수락·구매확정·환불은 이미 실명 확인된 당사자라 막지 않음)
 SEL_CREATE=$(cast sig "createListing(string,string,string,uint256)")
 SEL_BUY=$(cast sig "buy(uint256)")
+SEL_REQUEST=$(cast sig "requestPurchase(uint256)")
 
 # 컨트랙트 정책을 schemaUid로 설정 (proxy, schema)
 set_policies() {
   local proxy=$1 schema=$2 pol
   pol=$(eas_policy "$schema")
-  local arg="($proxy,$ME,[(EAS_POLICY,$pol,$SEL_CREATE),(EAS_POLICY,$pol,$SEL_BUY)])"
+  local arg="($proxy,$ME,[(EAS_POLICY,$pol,$SEL_CREATE),(EAS_POLICY,$pol,$SEL_REQUEST),(EAS_POLICY,$pol,$SEL_BUY)])"
   # 먼저 시뮬레이션으로 오류가 없는지 확인 (가스 0)
   cast call --rpc-url $RPC --from "$ME" $PCL "changeContractPolicies((address,address,(string,bytes,bytes)[]))" "$arg" >/dev/null
   send $PCL "changeContractPolicies((address,address,(string,bytes,bytes)[]))" "$arg" >/dev/null
-  echo "컨트랙트 정책 설정 완료: createListing·buy 에 EAS_POLICY(schema $schema)"
+  echo "컨트랙트 정책 설정 완료: createListing·requestPurchase·buy 에 EAS_POLICY(schema $schema)"
 }

@@ -9,7 +9,10 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///
 ///   1) 판매자: createListing(제목, 설명, 사진 링크, 가격)        판매글 등록
 ///      판매자: updateListing / cancelListing                     판매중일 때만 수정·취소
-///   2) 구매자: buy(판매글 번호) + 정확히 그 가격만큼 코인 전송    → 거래(Deal) 생성, 돈은 컨트랙트 보관
+///   2) 구매자: requestPurchase(판매글 번호)                       구매 요청 (돈은 아직 안 냄, 여러 명 가능)
+///      판매자: acceptRequest(판매글 번호, 구매자)                 "이 사람에게 판매" → 예약 (결제 기한 시작)
+///      구매자: buy(판매글 번호) + 정확히 그 가격                  예약된 구매자만, 기한 안에 → 거래(Deal) 생성, 돈은 컨트랙트 보관
+///      (기한이 지나면 예약은 저절로 풀려 다시 판매중. 판매자는 cancelReservation으로 예약을 풀 수 있다)
 ///   3) 구매자: release        → 판매자에게 지급 (구매확정)
 ///      판매자: refund         → 구매자에게 환불 (거래 취소)
 ///      판매자: claimAfterDeadline → 확정 기한이 지나면 판매자가 받아 감
@@ -25,7 +28,7 @@ contract Market is Initializable, ReentrancyGuard {
 
     enum ListingStatus {
         Active, // 판매중
-        Reserved, // 예약중 (누군가 결제해서 에스크로 진행 중)
+        Reserved, // 거래중 (결제돼서 에스크로 진행 중). ※ 결제 전 "예약"은 상태가 아니라 _reservations로 따로 관리
         Sold, // 거래완료
         Cancelled // 판매 취소
     }
@@ -80,8 +83,29 @@ contract Market is Initializable, ReentrancyGuard {
     mapping(address => uint256[]) private _dealIdsByBuyer;
     mapping(address => uint256[]) private _dealIdsBySeller;
 
+    // ── v2: 구매 요청 → 판매자 수락(예약) → 결제 ──
+    // 업그레이드로 추가한 변수는 기존 변수 뒤, __gap 앞에만 넣고 그만큼 __gap을 줄인다. (저장 위치가 밀리지 않게)
+
+    /// 수락 후 결제까지 기다리는 시간(초). 0이면 기본 30분 (업그레이드 전에 초기화하지 않아도 동작하게)
+    uint64 public payWindow;
+    /// 판매글별: 이 주소가 구매 요청 중인지
+    mapping(uint256 => mapping(address => bool)) private _requested;
+    /// 판매글별: 요청한 적 있는 주소 목록 (취소한 사람은 _requested가 false)
+    mapping(uint256 => address[]) private _requesters;
+    /// 판매글별: 판매자가 수락한 구매자와 결제 기한
+    mapping(uint256 => Reservation) private _reservations;
+    /// 구매자별: 내가 요청한 판매글 번호
+    mapping(address => uint256[]) private _requestedListingIds;
+
+    struct Reservation {
+        address buyer;
+        uint64 payBy;
+    }
+
+    uint64 public constant DEFAULT_PAY_WINDOW = 30 minutes;
+
     /// 업그레이드할 때 새 변수를 넣을 자리. 프록시 뒤의 컨트랙트는 저장 위치가 밀리면 데이터가 깨진다.
-    uint256[40] private __gap;
+    uint256[35] private __gap; // v1: 40칸 → v2에서 5칸 사용
 
     // ───────────── 이벤트 ─────────────
 
@@ -100,6 +124,11 @@ contract Market is Initializable, ReentrancyGuard {
     event DealRefunded(uint256 indexed id, address indexed buyer, uint256 amount);
     event DisputeOpened(uint256 indexed id, address indexed by);
     event DisputeResolved(uint256 indexed id, bool toSeller);
+    event PurchaseRequested(uint256 indexed id, address indexed buyer);
+    event PurchaseRequestCancelled(uint256 indexed id, address indexed buyer);
+    event RequestAccepted(uint256 indexed id, address indexed buyer, uint64 payBy);
+    event ReservationCancelled(uint256 indexed id, address indexed buyer);
+    event PayWindowChanged(uint64 window);
     event ConfirmPeriodChanged(uint64 period);
     event ArbiterChanged(address indexed arbiter);
 
@@ -124,6 +153,11 @@ contract Market is Initializable, ReentrancyGuard {
     error InvalidAddress();
     error InvalidPeriod();
     error TransferFailed(address to, uint256 amount);
+    error AlreadyRequested(uint256 id);
+    error NotRequested(uint256 id, address buyer);
+    error ReservationActive(uint256 id, address buyer, uint64 payBy);
+    error NotReservedBuyer(uint256 id);
+    error ReservationExpired(uint256 id, uint64 payBy);
 
     // ───────────── 초기화 ─────────────
 
@@ -181,6 +215,9 @@ contract Market is Initializable, ReentrancyGuard {
         Listing storage l = _getListing(id);
         if (l.seller != msg.sender) revert NotSeller();
         if (l.status != ListingStatus.Active) revert ListingNotActive(id);
+        // 예약된 구매자가 결제하려는 중에 가격이 바뀌면 안 되므로, 예약 중에는 수정 금지 (예약을 먼저 풀어야 함)
+        Reservation memory r = _reservations[id];
+        if (_isActive(r)) revert ReservationActive(id, r.buyer, r.payBy);
         _validateListing(title, description, imageURI, price);
 
         l.title = title;
@@ -196,18 +233,73 @@ contract Market is Initializable, ReentrancyGuard {
         if (l.seller != msg.sender) revert NotSeller();
         if (l.status != ListingStatus.Active) revert ListingNotActive(id);
         l.status = ListingStatus.Cancelled;
+        delete _reservations[id]; // 예약이 있었다면 함께 풀림
         emit ListingCancelled(id);
+    }
+
+    // ───────────── 구매 요청 → 판매자 수락(예약) ─────────────
+
+    /// [쓰기] 구매 요청. 돈은 내지 않는다. 판매자가 여러 요청 중 한 명을 고른다.
+    function requestPurchase(uint256 id) external {
+        Listing storage l = _getListing(id);
+        if (l.status != ListingStatus.Active) revert ListingNotActive(id);
+        if (msg.sender == l.seller) revert SellerCannotBuy();
+        if (_requested[id][msg.sender]) revert AlreadyRequested(id);
+        _requested[id][msg.sender] = true;
+        _requesters[id].push(msg.sender); // 다시 요청해도 목록에 또 들어가지만, 읽을 때 중복을 걸러 낸다
+        _requestedListingIds[msg.sender].push(id);
+        emit PurchaseRequested(id, msg.sender);
+    }
+
+    /// [쓰기] 구매 요청 취소 (요청한 본인). 내가 예약된 구매자였다면 예약도 풀린다.
+    function cancelRequest(uint256 id) external {
+        if (!_requested[id][msg.sender]) revert NotRequested(id, msg.sender);
+        _requested[id][msg.sender] = false;
+        if (_reservations[id].buyer == msg.sender) {
+            delete _reservations[id];
+            emit ReservationCancelled(id, msg.sender);
+        }
+        emit PurchaseRequestCancelled(id, msg.sender);
+    }
+
+    /// [쓰기] "이 사람에게 판매" (판매자). 그 구매자만 결제 기한 안에 결제할 수 있다.
+    /// 다른 사람과의 예약이 아직 유효하면 먼저 cancelReservation으로 풀어야 한다. (기한이 지난 예약은 덮어쓴다)
+    function acceptRequest(uint256 id, address buyer) external {
+        Listing storage l = _getListing(id);
+        if (l.seller != msg.sender) revert NotSeller();
+        if (l.status != ListingStatus.Active) revert ListingNotActive(id);
+        if (!_requested[id][buyer]) revert NotRequested(id, buyer);
+        Reservation memory cur = _reservations[id];
+        if (_isActive(cur)) revert ReservationActive(id, cur.buyer, cur.payBy);
+
+        uint64 payBy = uint64(block.timestamp) + paymentWindow();
+        _reservations[id] = Reservation({buyer: buyer, payBy: payBy});
+        emit RequestAccepted(id, buyer, payBy);
+    }
+
+    /// [쓰기] 예약 풀기 (판매자). 구매자의 요청은 남아 있어서 다시 수락할 수 있다.
+    function cancelReservation(uint256 id) external {
+        Listing storage l = _getListing(id);
+        if (l.seller != msg.sender) revert NotSeller();
+        address buyer = _reservations[id].buyer;
+        delete _reservations[id];
+        emit ReservationCancelled(id, buyer);
     }
 
     // ───────────── 구매자: 결제 ─────────────
 
-    /// [쓰기] 판매글을 골라 결제. 판매자가 정한 가격과 정확히 같은 금액을 보내야 한다.
+    /// [쓰기] 결제. 판매자가 수락한 구매자만, 결제 기한 안에, 판매자가 정한 가격과 정확히 같은 금액을 보내야 한다.
     /// 돈은 판매자에게 바로 가지 않고 이 컨트랙트에 보관된다.
     function buy(uint256 listingId) external payable nonReentrant returns (uint256 dealId) {
         Listing storage l = _getListing(listingId);
         if (l.status != ListingStatus.Active) revert ListingNotActive(listingId);
         if (msg.sender == l.seller) revert SellerCannotBuy();
+        // 판매자가 "이 사람에게 판매"로 수락한 구매자만, 결제 기한 안에
+        Reservation memory r = _reservations[listingId];
+        if (r.buyer != msg.sender) revert NotReservedBuyer(listingId);
+        if (block.timestamp > r.payBy) revert ReservationExpired(listingId, r.payBy);
         if (msg.value != l.price) revert WrongPayment(l.price, msg.value);
+        delete _reservations[listingId];
 
         dealId = nextDealId++;
         uint64 deadline = uint64(block.timestamp) + confirmPeriod;
@@ -291,6 +383,13 @@ contract Market is Initializable, ReentrancyGuard {
 
     // ───────────── 관리자 ─────────────
 
+    function setPayWindow(uint64 window) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (window == 0) revert InvalidPeriod();
+        payWindow = window;
+        emit PayWindowChanged(window);
+    }
+
     function setConfirmPeriod(uint64 period) external {
         if (msg.sender != owner) revert NotOwner();
         if (period == 0) revert InvalidPeriod();
@@ -306,6 +405,49 @@ contract Market is Initializable, ReentrancyGuard {
     }
 
     // ───────────── 읽기 (view, 가스 없음) ─────────────
+
+    /// 수락 후 결제까지의 시간 (설정 안 했으면 30분)
+    function paymentWindow() public view returns (uint64) {
+        return payWindow == 0 ? DEFAULT_PAY_WINDOW : payWindow;
+    }
+
+    /// 지금 유효한 예약. 없거나 기한이 지났으면 active = false
+    function getReservation(uint256 id) external view returns (address buyer, uint64 payBy, bool active) {
+        Reservation memory r = _reservations[id];
+        return (r.buyer, r.payBy, _isActive(r));
+    }
+
+    /// 지금 구매 요청 중인 주소들 (취소한 사람·중복 제외)
+    function getRequesters(uint256 id) external view returns (address[] memory out) {
+        address[] storage all = _requesters[id];
+        address[] memory tmp = new address[](all.length);
+        uint256 n;
+        for (uint256 i = 0; i < all.length; i++) {
+            address a = all[i];
+            if (!_requested[id][a]) continue;
+            bool dup;
+            for (uint256 j = 0; j < n; j++) {
+                if (tmp[j] == a) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) tmp[n++] = a;
+        }
+        out = new address[](n);
+        for (uint256 i = 0; i < n; i++) {
+            out[i] = tmp[i];
+        }
+    }
+
+    function hasRequested(uint256 id, address buyer) external view returns (bool) {
+        return _requested[id][buyer];
+    }
+
+    /// 내가 요청한 적 있는 판매글 번호 (취소한 것도 포함 → hasRequested로 확인)
+    function getRequestedListingIds(address buyer) external view returns (uint256[] memory) {
+        return _requestedListingIds[buyer];
+    }
 
     function getListing(uint256 id) external view returns (Listing memory) {
         return _getListing(id);
@@ -341,6 +483,10 @@ contract Market is Initializable, ReentrancyGuard {
         if (bytes(title).length > MAX_TITLE_BYTES) revert TooLong("title");
         if (bytes(description).length > MAX_DESCRIPTION_BYTES) revert TooLong("description");
         if (bytes(imageURI).length > MAX_IMAGE_URI_BYTES) revert TooLong("imageURI");
+    }
+
+    function _isActive(Reservation memory r) private view returns (bool) {
+        return r.buyer != address(0) && block.timestamp <= r.payBy;
     }
 
     function _getListing(uint256 id) private view returns (Listing storage l) {
